@@ -35,7 +35,7 @@ const shot = async (name, url, width, css = '') => {
   await page.route('https://www.youtube.com/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await page.route('https://i.ytimg.com/**', r => r.fulfill({ path: `design/assets/${DRAWING[new URL(r.request().url()).pathname.split('/')[2]]}.svg` }));
   await page.goto(url, { waitUntil: 'load' });
-  if (name !== 'reference') await page.waitForFunction(() => document.querySelectorAll('section[aria-label="Live channels"] img').length >= 9 && document.querySelectorAll('section[aria-label=Headlines] a').length === 30 && document.querySelector('header').textContent.includes('38°') && document.querySelectorAll('.mk tr').length === 9 && document.querySelectorAll('.wl tbody tr').length === 19);
+  if (name !== 'reference') await page.waitForFunction(() => document.querySelectorAll('section[aria-label="Live channels"] img').length >= 9 && document.querySelectorAll('section[aria-label=Headlines] a').length === 30 && document.querySelector('header').textContent.includes('38°') && document.querySelectorAll('.mk tr').length === 9 && document.querySelectorAll('.wl tbody tr').length === 19 && document.querySelectorAll('path[data-code]').length === 31 && document.querySelectorAll('a[href*="polymarket.com/event"]').length === 10);
   await page.addStyleTag({ content: '.track{animation:none!important}' + css });
   await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode())]));
   const file = `.compare/${name}-${width}.png`;

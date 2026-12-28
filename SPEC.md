@@ -18,7 +18,7 @@ One large video on the left, with the world map and headlines on the right. Unde
 **Channels**
 
 - Al Jazeera English (Doha), NBC News Now and Bloomberg (New York), BBC News and Sky News (London), France 24 (Paris), Euronews (Lyon), DW News (Berlin), CNA (Singapore). CNA replaced TaiwanPlus, which had stopped streaming, on 28 December 2026.
-- Each has a thumbnail on the map with a line to its city. Clicking one plays it and turns its thumbnail and line red. Positions are in `POS` in `src/design.js`.
+- Each has a thumbnail on the map with a line to its city. Clicking one plays it and turns its thumbnail and line red. NBC News and Bloomberg sit over Canada. Positions are in `POS` in `src/design.js`.
 - One video plays at a time, in the official YouTube embedded player. YouTube allows only one autoplaying player per page. Thumbnails are YouTube's stills, with no play buttons on them.
 - The switch to a new channel is immediate. YouTube's own title and pause button show for about 4 seconds, and nothing can prevent that.
 - Starts muted, since browsers block autoplay with sound. The last channel is remembered, and so is the sound setting, which returns at the first click.
@@ -34,6 +34,17 @@ One large video on the left, with the world map and headlines on the right. Unde
 - Places come from matching the headline against the list in `src/places.js`. No paid AI service without approval.
 - The map is 840 by 414: `x = (lon + 128) * 3`, `y = (78 - lat) * 3`. `world.svg` is drawn 25% taller and is flattened to fit.
 
+**Instability**
+
+- 31 countries (`server/countries.js`) are shaded by score: low 0 to 30, normal 31 to 50, elevated 51 to 65, high 66 to 80, critical 81 to 100. The key is under "Today's stories".
+- Pointing at a country, or tapping it, outlines it in white and opens a white card beside it: right, else left, else below. Russia's goes below when it fits. It never covers the country.
+- Three countries above Washington (the Americas), Middle East, Europe and Asia: the two highest, then the biggest 24-hour change of 3 or more, or else the third highest. Ties go to the one with more happening. Pointing at, focusing or tapping one opens its card. A click keeps it open and brings the map into view.
+- Score = usual risk × 0.4 + events × 0.6 + boosts, raised to a minimum if one applies, from 0 to 100. Events = unrest × 0.25 + conflict × 0.30 + security × 0.20 + information × 0.25.
+- Free sources: GDELT (protests, fighting), adsb.lol (foreign military aircraft; it replaced OpenSky, which does not mark military aircraft), the app's headlines graded by a word list, State Department advice, and UCDP deaths over 12 months in fighting that involves a government (1,000 is a war, 25 a smaller conflict).
+- Recalculated every 15 minutes while the app is open. The 24-hour change is blank without a saved score from about a day earlier. A part without a working source says "No data" and counts as 0.
+- Known limits: many scores sit exactly on a minimum, adsb.lol sees few aircraft over conflict areas, GDELT finds little on Myanmar, and UCDP is updated monthly.
+- The map data draws Crimea as part of Russia. Leave it unless Avaneesh asks.
+
 ## Headlines
 
 - The top bar stays in view while scrolling. On phones only the ticker does.
@@ -48,8 +59,10 @@ One large video on the left, with the world map and headlines on the right. Unde
 ## Markets, below the headlines
 
 - Watchlist: name, last, change, percent. Sort by name or percent, remove a row, add any US ticker by search. Save it. Starting list is in the reference.
-- US sectors: treemap sized by S&P 500 weight, coloured by performance, with Day, Week, Month (to date) and Year (to date). Colour scale limits are 2%, 4% and 20% for Day, Week and Year; use 8% for Month.
-- Three tables: oil, currencies and bitcoin; US indexes and rates; this week's economic calendar. Asia indexes, the Russell 2000 and S&P futures were removed on 28 December 2026, for lack of a free live source.
+- Polymarket odds: ten questions in Polymarket's own words, with the amount traded on that exact question and the chance of yes. Four on world affairs, two on US politics, two on the economy, two on AI and tech. At least $250,000 traded, a chance of 3% to 97%, and a week or more left. One per event, on the date closest to three months away. Refreshed every 10 minutes, and chosen again every hour. Pinned questions come first.
+- US sectors: even tiles in order of S&P 500 weight, three across and two on a phone, with Technology taking two. Coloured by performance, with Day, Week, Month (to date) and Year (to date). Colour scale limits are 2%, 4% and 20% for Day, Week and Year; use 8% for Month.
+- This week's economic calendar, under the sectors.
+- Two tables: oil, currencies and bitcoin; US indexes and rates. Asia indexes, the Russell 2000 and S&P futures were removed on 28 December 2026, for lack of a free live source.
 - Always show how old prices are, in the note at the bottom.
 - Free market data has limits on symbols, delay and requests. Check current limits before choosing a provider, and report anything the free tier cannot cover.
 
@@ -69,3 +82,4 @@ Decided 28 December 2026: on Avaneesh's Mac, as an app. No login, because only t
 3. Live headlines, after the source list is approved.
 4. Live markets and weather.
 5. The Mac app.
+6. Instability scores, Polymarket odds and sector tiles.
