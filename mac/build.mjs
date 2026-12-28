@@ -11,6 +11,8 @@ rmSync(out, { recursive: true, force: true });
 for (const d of ['MacOS', 'Resources/app']) mkdirSync(join(c, d), { recursive: true });
 run('npx', ['vite', 'build'], { stdio: 'ignore' });
 for (const d of ['dist', 'server']) cpSync(d, join(c, 'Resources/app', d), { recursive: true });
+mkdirSync(join(c, 'Resources/app/src'), { recursive: true });
+copyFileSync('src/places.js', join(c, 'Resources/app/src/places.js')); // the server uses it too
 copyFileSync('mac/server.mjs', join(c, 'Resources/app/server.mjs'));
 writeFileSync(join(c, 'Resources/app/package.json'), '{"type":"module"}');
 writeFileSync(join(c, 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>

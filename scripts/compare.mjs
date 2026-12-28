@@ -8,7 +8,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CH } from '../src/design.js';
-import { news, prices, stocks } from './design-news.js';
+import { instability, news, odds, prices, stocks } from './design-news.js';
 
 const app = process.argv.slice(2).find(a => a.startsWith('http')) || 'http://localhost:5173/';
 const reference = pathToFileURL(resolve('design/reference.html')).href;
@@ -28,6 +28,8 @@ const shot = async (name, url, width, css = '') => {
   await page.route('https://api.open-meteo.com/**', r => r.fulfill({ json: { current: { temperature_2m: 38, weather_code: 61 } } }));
   await page.route('**/api/stocks', r => r.fulfill({ json: stocks }));
   await page.route('**/api/markets', r => r.fulfill({ json: prices }));
+  await page.route('**/api/odds', r => r.fulfill({ json: odds }));
+  await page.route('**/api/instability', r => r.fulfill({ json: instability }));
   await page.route('**/api/news', r => r.fulfill({ json: news }));
   await page.route('**/api/live', r => r.fulfill({ json: Object.fromEntries(CH.map(c => [c.id, { status: 'live', video: c.id }])) }));
   await page.route('https://www.youtube.com/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));

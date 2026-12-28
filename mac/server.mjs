@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { loadEnvFile } from 'node:process';
+import { keepScores } from './server/instability.js';
 import { useDisk } from './server/memory.js';
 import { keepFresh } from './server/news.js';
 import { routes } from './server/routes.js';
@@ -37,7 +38,7 @@ createServer(async (req, res) => {
     if (!type || file.includes('%')) return res.writeHead(404).end();
     res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache' }).end(await readFile(join(dist, file)));
   } catch { if (!res.headersSent) res.writeHead(404); res.end(); }
-}).on('error', e => { console.error(e.message); process.exit(1); }).listen(port, 'localhost', () => { console.log('ready'); keepFresh(); });
+}).on('error', e => { console.error(e.message); process.exit(1); }).listen(port, 'localhost', () => { console.log('ready'); keepFresh(); keepScores(); });
 
 // The app holds this open; when it quits or crashes, the server goes too
 process.stdin.on('end', () => process.exit()).resume();

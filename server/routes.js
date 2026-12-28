@@ -1,7 +1,9 @@
 // The app's data, for both the local server and the hosted one
+import { instability } from './instability.js';
 import { liveChannels } from './live.js';
 import { markets, useFred } from './markets.js';
 import { headlines } from './news.js';
+import { odds } from './polymarket.js';
 import { stocks } from './stocks.js';
 
 const refuse = (status, message) => Object.assign(new Error(message), { status });
@@ -20,6 +22,8 @@ export function routes({ finnhub, fred }, store) {
     '/api/live': liveChannels,
     '/api/news': headlines,
     '/api/markets': markets,
+    '/api/odds': odds,
+    '/api/instability': instability,
     '/api/stocks': list.all,
     '/api/stocks/add': async req => list.add(await body(req)),
     '/api/stocks/remove': async req => list.remove(await body(req)),

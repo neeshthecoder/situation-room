@@ -3,8 +3,10 @@
   import Player from './Player.svelte';
   import Weather from './Weather.svelte';
   import AddStock from './AddStock.svelte';
+  import Odds from './Odds.svelte';
   import MapSection from './MapSection.svelte';
   import { PAL, CH, SEC } from './design.js';
+  import { NAMES, level, three } from './instability.js';
 
   const c = PAL.Black;
 
@@ -52,6 +54,10 @@
     checkNews();
     checkPrices();
     checkStocks();
+    checkOdds();
+    checkScores();
+    const scoresPoll = setInterval(checkScores, 2 * 60000);
+    const oddsPoll = setInterval(checkOdds, 2 * 60000);
     const stocksPoll = setInterval(checkStocks, 30000);
     const pricesPoll = setInterval(checkPrices, 60000);
     const newsPoll = setInterval(checkNews, 2 * 60000);
@@ -64,6 +70,8 @@
       clearInterval(newsPoll);
       clearInterval(pricesPoll);
       clearInterval(stocksPoll);
+      clearInterval(oddsPoll);
+      clearInterval(scoresPoll);
       document.removeEventListener('visibilitychange', tick);
     };
   });
@@ -107,6 +115,23 @@
       pricesFailed = false;
     } catch { pricesFailed = true; }
   };
+  // Polymarket's questions, from /api/odds
+  let odds = $state({ list: [] }), oddsFailed = $state(false);
+  const checkOdds = async () => {
+    try {
+      const r = await fetch('/api/odds');
+      if (!r.ok) throw new Error(r.status);
+      odds = await r.json();
+      oddsFailed = false;
+    } catch { oddsFailed = true; }
+  };
+  // Instability scores, from /api/instability
+  let scores = $state({ at: 0, countries: {} });
+  const checkScores = async () => { try { const r = await fetch('/api/instability'); if (r.ok) scores = await r.json(); } catch {} };
+  // The country whose card is open. A click keeps it open after the pointer leaves
+  let hot = $state(null), held = false, map;
+  const point = (code, hold = false) => { hot = code; held = hold; };
+  const leave = () => { if (!held) hot = null; };
   const and = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0];
   const stockTime = $derived(Math.max(0, ...[...market.rows, ...market.sectors].map(x => x.t || 0)));
   const note = $derived.by(() => {
@@ -117,8 +142,9 @@
       ...(stockTime ? [market.open ? `Watchlist and sectors: ${clock(stockTime)}.` : `Watchlist and sectors: ${new Date(stockTime).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'America/New_York' })} close.`] : []),
       ...[...days].sort((a, b) => b[0].localeCompare(a[0])).map(([d, l]) => { const t = and(l.map(x => x[0])); return `${t[0].toUpperCase() + t.slice(1)}: ${when(d)}.`; }),
       ...(prices.bitcoinAt ? [`Bitcoin: ${clock(prices.bitcoinAt)}, change over 24 hours.`] : []),
+      ...(odds.at ? [`Polymarket: ${clock(odds.at)}.`] : []),
       ...(pricesFailed || stocksFailed ? ['Prices could not be updated just now.'] : []),
-      'Sources: Finnhub, FRED, European Central Bank, Coinbase. Weather: Open-Meteo.com.'
+      'Sources: Finnhub, FRED, European Central Bank, Coinbase, Polymarket. Weather: Open-Meteo.com.'
     ].join(' ');
   });
   const known = $derived([...prices.us.slice(0, 4), ...prices.comm.slice(0, 2), ...prices.comm.slice(4)].filter(r => r[1] && !r[0].includes('yield')));
@@ -162,6 +188,10 @@
   // Headlines
   const desks = $derived(news.map(({ name, items }) => ({
     name,
+    scores: three(name, scores.countries).map(k => {
+      const m = k.change;
+      return { code: k.code, name: NAMES[k.code], score: k.score, move: m ? (m > 0 ? '+' : '−') + Math.abs(m) : '', mc: m > 0 ? c.down : c.up, color: level(k.score)[1], aria: `${NAMES[k.code]}, instability ${k.score}, show on map` };
+    }),
     note: items.length ? '' : newsFailed || newsAsked ? 'No headlines available right now' : '',
     items: items.map(s => ({ ...s, m: s.old ? `${s.m}, as of ${clock(s.old)}` : s.m }))
   })));
@@ -182,11 +212,8 @@
   const G = [22, 116, 68], R = [176, 52, 44];
   const max = $derived([2, 4, 8, 20][span]);
   const heat = v => { if (v == null) return 'rgb(' + c.mid + ')'; const t = Math.min(1, Math.abs(v) / max), z = v < 0 ? R : G; return 'rgb(' + c.mid.map((m, k) => Math.round(m + (z[k] - m) * Math.sqrt(t))).join(',') + ')'; };
-  const lo = $derived('−' + max + '%');
-  const hi = $derived('+' + max + '%');
-  const key = $derived([-1, -.35, 0, .35, 1].map(k => ({ c: heat(k * max) })));
   const spans = $derived(['Day', 'Week', 'Month', 'Year'].map((t, k) => ({ t, on: k === span, bg: k === span ? c.btn : 'transparent', fg: k === span ? c.btnInk : c.ink, pick: () => { span = k; } })));
-  const sectors = $derived(SEC.map(s => { const v = market.sectors.find(x => x.s === s[6])?.v[span] ?? null; return { n: s[0], x: s[1] + '%', y: s[2] + '%', w: s[3] + '%', h: s[4] + '%', f: s[5] + 'px', p: v !== null ? pct2(v) : market.sectors.length || stocksFailed ? 'unavailable' : '', bg: heat(v) }; }));
+  const sectors = $derived(SEC.map(([n, fund], k) => { const v = market.sectors.find(x => x.s === fund)?.v[span] ?? null; return { n, span: k ? 'auto' : 'span 2', p: v !== null ? pct2(v) : market.sectors.length || stocksFailed ? 'unavailable' : '', bg: heat(v) }; }));
 
   // Tables
   const comm = $derived(mk(prices.comm)), us = $derived(mk(prices.us));
@@ -211,12 +238,22 @@
   </a>
 </header>
 
-<MapSection channels={CH.map(x => by(x.id))} {main} {news} {sound} onsound={turnSound} onpick={show} onend={ended} onblocked={v => { blocked = [...blocked, v]; }} {smaller} {dark} />
+<MapSection bind:this={map} scores={scores.countries} {hot} onpoint={point} channels={CH.map(x => by(x.id))} {main} {news} {sound} onsound={turnSound} onpick={show} onend={ended} onblocked={v => { blocked = [...blocked, v]; }} {smaller} {dark} />
 
 <section aria-label="Headlines" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:26px 24px;padding:22px 24px 34px">
   {#each desks as k}
     <div>
       <h2 style="margin:0 0 9px;font-size:19px;font-weight:700">{k.name}</h2>
+      {#if k.scores.length}
+        <div style="display:flex;flex-direction:column;gap:3px;margin:0 0 13px">
+          {#each k.scores as q (q.code)}
+            <button onclick={() => { point(q.code, true); map.reveal(); }} onmouseenter={() => point(q.code)} onfocus={() => point(q.code)} onmouseleave={leave} onblur={() => point(null)} aria-label={q.aria} style="display:block;width:100%;padding:3px 0 4px;border:0;background:none;text-align:left">
+              <span style="display:flex;align-items:baseline;gap:8px;font-size:15px;line-height:1.3"><span style="flex:1">{q.name}</span><span style="font-size:13px;color:{q.mc}">{q.move}</span><b style="width:22px;text-align:right">{q.score}</b></span>
+              <span style="display:block;height:4px;margin-top:2px;background:#2A2A2A"><span style="display:block;height:4px;width:{q.score}%;background:{q.color}"></span></span>
+            </button>
+          {/each}
+        </div>
+      {/if}
       {#if k.note}<span style="color:{c.soft}">{k.note}</span>{/if}
       {#each k.items as i}
         <a href={i.u} title={i.h} target="_blank" rel="noopener" style="display:block;margin:0 -8px;padding:5px 8px 6px;color:{c.ink};font-size:15px;line-height:1.28;font-weight:500"><span class="fit">{i.h}</span><span style="display:block;margin-top:1px;font-size:13px;font-weight:400;color:{c.soft}">{i.m}</span></a>
@@ -253,18 +290,25 @@
     </table>
   </div>
 
-  <div style="flex:999 1 620px;min-width:0;display:flex;flex-direction:column">
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;min-height:40px;margin-bottom:6px">
-      <h2 style="margin:0;font-size:22px;font-weight:700">US sectors</h2>
-      <span style="color:{c.soft}">Sized by weight in the S&amp;P 500</span>
-      <span style="flex:1"></span>
-      <span style="display:flex;align-items:center;gap:3px"><span style="padding-right:5px">{lo}</span>{#each key as q}<span style="width:26px;height:14px;background:{q.c}"></span>{/each}<span style="padding-left:5px">{hi}</span></span>
-      <div style="display:flex">{#each spans as s}<button onclick={s.pick} aria-pressed={s.on} style="min-height:36px;min-width:58px;border:0;background:{s.bg};color:{s.fg};font-weight:700">{s.t}</button>{/each}</div>
+  <Odds {odds} failed={oddsFailed} />
+
+  <div style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:22px">
+    <div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;min-height:40px;margin-bottom:6px">
+        <h2 style="margin:0;font-size:22px;font-weight:700">US sectors</h2>
+        <div style="display:flex">{#each spans as s}<button onclick={s.pick} aria-pressed={s.on} style="min-height:36px;min-width:52px;padding:0 8px;border:0;background:{s.bg};color:{s.fg};font-weight:700">{s.t}</button>{/each}</div>
+      </div>
+      <div class="tiles" style="display:grid;grid-auto-rows:minmax(79px,auto);gap:2px">
+        {#each sectors as s}
+          <div style="grid-column:{s.span};box-sizing:border-box;padding:8px 10px;background:{s.bg};color:#FFFFFF;display:flex;flex-direction:column;justify-content:space-between;gap:4px"><span style="font-size:15px;line-height:1.15;font-weight:500">{s.n}</span><b style="font-size:19px;line-height:1">{s.p}</b></div>
+        {/each}
+      </div>
     </div>
-    <div class="map" style="position:relative;flex:1;min-height:560px">
-      {#each sectors as s}
-        <div style="position:absolute;left:{s.x};top:{s.y};width:{s.w};height:{s.h};box-sizing:border-box;border:2px solid {c.head};background:{s.bg};color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.2"><b class="sec" style="font-size:{s.f}">{s.n}</b><span style="font-size:15px">{s.p}</span></div>
-      {/each}
+    <div>
+      <h2 style="margin:0 0 6px;font-size:19px;font-weight:700">This week</h2>
+      <div style="display:grid;grid-template-columns:44px 1fr;font-size:15px">
+        {#each prices.week as w}<b style="padding:4px 0;border-top:1px solid {c.line}">{w.d}</b><span style="padding:4px 0;border-top:1px solid {c.line}">{w.t}</span>{/each}
+      </div>
     </div>
   </div>
 
@@ -281,13 +325,7 @@
         {#each us as r}<tr><th scope="row" style="width:48%;padding:4px 0;border-top:1px solid {c.line}">{r.n}</th><td style="width:30%;border-top:1px solid {c.line}">{r.v}</td><td style="width:22%;border-top:1px solid {c.line};color:{r.c}">{r.p}</td></tr>{/each}
       </tbody></table>
     </div>
-    <div>
-      <h2 style="margin:0 0 6px;font-size:19px;font-weight:700">This week</h2>
-      <div style="display:grid;grid-template-columns:44px 1fr">
-        {#each prices.week as w}<b style="padding:4px 0;border-top:1px solid {c.line}">{w.d}</b><span style="padding:4px 0;border-top:1px solid {c.line}">{w.t}</span>{/each}
-      </div>
-    </div>
   </div>
-  <p style="flex:1 1 100%;margin:0;font-size:13px;color:{c.soft}">{note}</p>
+  <p style="flex:1 1 100%;margin:0;font-size:13px;color:{c.soft}">{note}{#if scores.at}{' '}Instability: {clock(scores.at)}, a guide to where to look, not a forecast. Method adapted from <a href="https://www.worldmonitor.app/docs/methodology/cii-risk-scores" target="_blank" rel="noopener" style="text-decoration:underline">World Monitor</a>; data from <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener" style="text-decoration:underline">GDELT</a>, <a href="https://www.adsb.lol/" target="_blank" rel="noopener" style="text-decoration:underline">adsb.lol</a>, <a href="https://ucdp.uu.se/" target="_blank" rel="noopener" style="text-decoration:underline">UCDP</a> and the US State Department.{/if}</p>
 </section>
 </div>

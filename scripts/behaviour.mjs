@@ -2,7 +2,7 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { CH } from '../src/design.js';
-import { news, prices, stocks } from './design-news.js';
+import { instability, news, odds, prices, stocks } from './design-news.js';
 
 const url = process.argv[2] || 'http://localhost:5173/';
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -15,6 +15,8 @@ const open = async (iso, opts = {}) => {
   await page.route('https://api.open-meteo.com/**', r => r.fulfill({ json: { current: { temperature_2m: 38, weather_code: 61 } } }));
   await page.route('**/api/stocks', r => r.fulfill({ json: stocks }));
   await page.route('**/api/markets', r => r.fulfill({ json: prices }));
+  await page.route('**/api/odds', r => r.fulfill({ json: odds }));
+  await page.route('**/api/instability', r => r.fulfill({ json: instability }));
   await page.route('**/api/news', r => r.fulfill({ json: news }));
   await page.route('**/api/live', r => r.fulfill({ json: Object.fromEntries(CH.map(c => [c.id, c.id === 'cna' ? { status: 'offline' } : { status: 'live', video: c.id }])) }));
   await page.route(/youtube\.com|ytimg\.com/, r => r.abort());
@@ -89,7 +91,7 @@ await Promise.all([
 
     // Sectors
     await p.getByRole('button', { name: 'Year' }).click();
-    assert.match(await p.locator('.map').innerText(), /\+38\.85%/);
+    assert.match(await p.locator('.tiles').innerText(), /\+38\.85%/);
     assert.equal(await p.getByRole('button', { name: 'Year' }).getAttribute('aria-pressed'), 'true');
   },
   // Ticker: moves, pauses on hover and focus, jumps to markets
@@ -195,6 +197,29 @@ await Promise.all([
     await p.reload(); await p.waitForSelector('.dot');
     await p.getByRole('button', { name: 'Name', exact: true }).click(); await p.waitForTimeout(100);
     assert.match(await text(), /Turn sound on/);
+  },
+  // Scores: the card opens from the map and from above the headlines, by pointer, keyboard and click
+  async () => {
+    const p = await open(), card = p.locator('[role=status]'), row = n => p.getByRole('button', { name: new RegExp(`^${n}, instability`) });
+    await p.locator('path[data-code=UA]').waitFor();
+    assert.equal(await p.locator('path[data-code]').count(), 31); assert.equal(await card.count(), 0);
+    assert.equal(await p.locator('section[aria-label=Headlines] button').count(), 12);
+    await p.locator('path[data-code=IN]').hover(); assert.match(await card.innerText(), /India\s+50[\s\S]*No change in 24 hours[\s\S]*No data/);
+    await row('Ukraine').hover(); assert.match(await card.innerText(), /Ukraine\s+93\s+Critical\s+Up 2 in 24 hours[\s\S]*Usual risk 20, today’s events 15, boosts and minimums 58/);
+    await p.mouse.move(700, 890); assert.equal(await card.count(), 0);
+    await row('Yemen').focus(); assert.match(await card.innerText(), /Yemen/);
+    await row('Russia').click(); await p.mouse.move(1300, 890); assert.match(await card.innerText(), /Russia/, 'a click keeps it open');
+    // Thumbnails and dots still work on top of the countries
+    await p.getByRole('button', { name: 'Show NBC News Now' }).click(); assert.match(await p.locator('.screen').first().innerText(), /NBC News Now/);
+    // On a phone, a tap on a score brings the map and the card into view
+    await p.setViewportSize({ width: 390, height: 844 }); await row('China').click(); await p.waitForTimeout(900);
+    const b = await card.boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= 390 && b.y >= 0 && b.y + b.height <= 844, JSON.stringify(b));
+  },
+  // No scores: a plain map, and headlines as before
+  async () => {
+    const p = await open();
+    await p.route('**/api/instability', r => r.fulfill({ json: { at: 0, countries: {} } })); await p.reload(); await p.waitForSelector('.dot');
+    assert.equal(await p.locator('path[data-code]').count(), 0); assert.equal(await p.getByText('Stable').count(), 0); assert.equal(await p.locator('section[aria-label=Headlines] button').count(), 0);
   },
   // No headlines: no dots and no legend
   async () => {

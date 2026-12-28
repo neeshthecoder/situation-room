@@ -2,7 +2,7 @@
 // Usage: npm run dev, then npm run stress
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
-import { news, prices, stocks } from './design-news.js';
+import { instability, news, odds, prices, stocks } from './design-news.js';
 
 mkdirSync('.compare', { recursive: true });
 const url = process.argv[2] || 'http://localhost:5173/';
@@ -16,6 +16,8 @@ await Promise.all([1, 2, 3, 4].map(async () => {
     const page = await browser.newPage({ viewport: { width: j.width, height: 900 } });
     await page.route('**/api/stocks', r => r.fulfill({ json: stocks }));
     await page.route('**/api/markets', r => r.fulfill({ json: prices }));
+    await page.route('**/api/odds', r => r.fulfill({ json: odds }));
+    await page.route('**/api/instability', r => r.fulfill({ json: instability }));
     await page.route('**/api/news', r => r.fulfill({ json: cases[j.name] }));
     await page.route('**/api/live', r => r.fulfill({ json: {} }));
     await page.goto(url);

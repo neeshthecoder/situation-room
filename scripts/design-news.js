@@ -51,3 +51,25 @@ export const prices = { us: US, comm: COMM, week: WEEK, asOf: [], note: NOTE };
 const W = [['NVIDIA','141.83',1.02,.72],['Tesla','393.52',-.5,-.13],['Palantir','208.16',.33,.16],['AMD','481.10',-6.52,-1.34],['Apple','345.67',3.24,.95],['Microsoft','466.63',6.42,1.4],['Meta','736.89',6.67,.91],['Alphabet','292.91',3.49,1.21],['Amazon','274.21',.97,.35],['Broadcom','398.38',-1.27,-.32],['Strategy','65.90',4.49,7.31],['Coinbase','101.72',3.49,3.55],['JPMorgan Chase','311.50',2.51,.81],['Eli Lilly','1,349.81',20.58,1.55],['Walmart','124.71',1.36,1.1],['ExxonMobil','160.16',.98,.62],['Netflix','65.59',.84,1.3],['Oracle','120.04',2.22,1.88],['Visa','447.41',6.65,1.51]];
 const SEC = [['XLK', 0.45, -0.42, 3.53, 16.39], ['XLF', 1.04, 2.17, -1.35, 2.43], ['XLV', 0.96, 1.93, -0.99, 17.24], ['XLY', 0.52, 1.14, -1.06, -0.33], ['XLC', 1.21, 3.54, 8.03, 0.26], ['XLI', 0.65, 2.22, 1.62, 9.37], ['XLP', 0.72, -0.15, -2.41, 14.59], ['XLE', 0.88, 3.38, -0.23, 38.85], ['XLU', 0.78, 1.68, 0.3, 2.34], ['XLRE', 1.19, 1.96, 3.39, 11.95], ['XLB', 0.85, 1.57, -4.07, 9.66]];
 export const stocks = { open: false, rows: W.map(w => ({ s: w[0], n: w[0], c: +w[1].replace(',', ''), d: w[2], dp: w[3], t: 0 })), sectors: SEC.map(([s, d, w, m, y]) => ({ s, t: 0, v: [d, w, m, y] })) };
+
+// Polymarket questions in dashboard-update/reference.html
+const BETS = [
+  ['Will the Fed raise rates in January?', 90, '$27M', 'fed-decision-in-january-20260729233815502'],
+  ['Will Cuba’s government fall by 30 June?', 27, '$4M', 'cuban-regime-falls-in-2026'],
+  ['Russia and Ukraine ceasefire by 30 June?', 18, '$7M', 'russia-x-ukraine-ceasefire-by'],
+  ['Israel and Iran ceasefire through 31 January?', 80, '$877K', 'israel-x-iran-ceasefire-continues-throughptptpt-20261126'],
+  ['Will the Houthis capture Taiz by 31 January?', 72, '$992K', 'houthis-capture-taiz-byptptpt-castle'],
+  ['US to end Iran blockade by 31 March?', 28, '$59M', 'us-announces-end-of-iranian-blockade-byptptpt-20260713152715080'],
+  ['Will China invade Taiwan by the end of 2027?', 8, '$5M', 'will-china-invade-taiwan-by-december-31-2027'],
+  ['Will Hegseth leave the Pentagon by 30 June?', 53, '$5M', 'pete-hegseth-out-as-secretary-of-defense-by-december-31'],
+  ['Will Nvidia acquire an AI lab before 2028?', 75, '$383K', 'which-big-tech-companies-will-acquire-or-acquihire-an-ai-lab-before-2028'],
+  ['Oracle credit downgrade before 2028?', 68, '$595K', 'which-ai-companies-get-a-credit-downgrade-before-2028']
+];
+export const odds = { at: 0, list: BETS.map(([q, chance, v, u]) => ({ q, chance, traded: parseFloat(v.slice(1)) * (v.endsWith('M') ? 1e6 : 1e3), ends: 4e12, u: 'https://polymarket.com/event/' + u })) };
+
+// Instability samples in dashboard-update/reference.html: name, score, change, usual risk before weighting, and the four parts where given
+const CII = { UA:['Ukraine',93,2,50,[0,40,35,26]], YE:['Yemen',76,3,50,[0,70,0,10]], RU:['Russia',74,0,35,[0,25,55,17.5]], AF:['Afghanistan',74,0,45,[0,39,6,0]], PK:['Pakistan',70,0,35], SY:['Syria',73,-4,50], IL:['Israel',70,3,45], LB:['Lebanon',70,5,40], MX:['Mexico',70,0,35], MM:['Myanmar',68,0,45], IR:['Iran',66,0,40], IQ:['Iraq',66,-4,40], KP:['North Korea',60,0,45], SA:['Saudi Arabia',60,0,20], VE:['Venezuela',60,0,40], CN:['China',52,6,25], BR:['Brazil',50,0,15], CU:['Cuba',50,0,45], IN:['India',50,0,20], QA:['Qatar',50,0,10], AE:['United Arab Emirates',50,0,10], TR:['Turkey',47,0,25], KR:['South Korea',22,-2,15], DE:['Germany',21,1,5], PL:['Poland',21,0,10], EG:['Egypt',20,0,20], FR:['France',20,-2,10], GB:['United Kingdom',20,0,5], TW:['Taiwan',16,1,30], US:['United States',14,1,5], JP:['Japan',8,2,5] };
+export const instability = { at: 0, countries: Object.fromEntries(Object.entries(CII).map(([k, [, score, change, base, p]]) => {
+  const [unrest, conflict, security, information] = p ?? [null, null, null, null], usual = Math.min(score, Math.round(base * .4)), events = p ? Math.round((p[0] * .25 + p[1] * .3 + p[2] * .2 + p[3] * .25) * .6) : 0;
+  return [k, { score, change, usual, events, extra: score - usual - events, parts: { unrest, conflict, security, information } }];
+})) };
