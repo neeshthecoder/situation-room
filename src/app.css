@@ -10,7 +10,10 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #4DA
 .wl td,.wl th,.mk td,.mk th{font-weight:400;text-align:right}
 .wl td:first-child,.wl th:first-child,.mk th:first-child{text-align:left}
 @media(prefers-reduced-motion:reduce){.track{animation:none}.tape{overflow-x:auto!important}}
-@media(max-width:760px){.map{height:760px!important}.sec{font-size:13px!important}}
+
+/* Sectors: three across, two on a phone */
+.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Long headlines stop after a set number of lines, so no text can stretch the layout. The full one shows on hover. */
 .fit{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;overflow-wrap:break-word}

@@ -89,7 +89,7 @@ await Promise.all([
 
     // Sectors
     await p.getByRole('button', { name: 'Year' }).click();
-    assert.match(await p.locator('.map').innerText(), /\+38\.85%/);
+    assert.match(await p.locator('.tiles').innerText(), /\+38\.85%/);
     assert.equal(await p.getByRole('button', { name: 'Year' }).getAttribute('aria-pressed'), 'true');
   },
   // Ticker: moves, pauses on hover and focus, jumps to markets

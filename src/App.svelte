@@ -182,11 +182,8 @@
   const G = [22, 116, 68], R = [176, 52, 44];
   const max = $derived([2, 4, 8, 20][span]);
   const heat = v => { if (v == null) return 'rgb(' + c.mid + ')'; const t = Math.min(1, Math.abs(v) / max), z = v < 0 ? R : G; return 'rgb(' + c.mid.map((m, k) => Math.round(m + (z[k] - m) * Math.sqrt(t))).join(',') + ')'; };
-  const lo = $derived('−' + max + '%');
-  const hi = $derived('+' + max + '%');
-  const key = $derived([-1, -.35, 0, .35, 1].map(k => ({ c: heat(k * max) })));
   const spans = $derived(['Day', 'Week', 'Month', 'Year'].map((t, k) => ({ t, on: k === span, bg: k === span ? c.btn : 'transparent', fg: k === span ? c.btnInk : c.ink, pick: () => { span = k; } })));
-  const sectors = $derived(SEC.map(s => { const v = market.sectors.find(x => x.s === s[6])?.v[span] ?? null; return { n: s[0], x: s[1] + '%', y: s[2] + '%', w: s[3] + '%', h: s[4] + '%', f: s[5] + 'px', p: v !== null ? pct2(v) : market.sectors.length || stocksFailed ? 'unavailable' : '', bg: heat(v) }; }));
+  const sectors = $derived(SEC.map(([n, fund], k) => { const v = market.sectors.find(x => x.s === fund)?.v[span] ?? null; return { n, span: k ? 'auto' : 'span 2', p: v !== null ? pct2(v) : market.sectors.length || stocksFailed ? 'unavailable' : '', bg: heat(v) }; }));
 
   // Tables
   const comm = $derived(mk(prices.comm)), us = $derived(mk(prices.us));
@@ -253,18 +250,23 @@
     </table>
   </div>
 
-  <div style="flex:999 1 620px;min-width:0;display:flex;flex-direction:column">
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;min-height:40px;margin-bottom:6px">
-      <h2 style="margin:0;font-size:22px;font-weight:700">US sectors</h2>
-      <span style="color:{c.soft}">Sized by weight in the S&amp;P 500</span>
-      <span style="flex:1"></span>
-      <span style="display:flex;align-items:center;gap:3px"><span style="padding-right:5px">{lo}</span>{#each key as q}<span style="width:26px;height:14px;background:{q.c}"></span>{/each}<span style="padding-left:5px">{hi}</span></span>
-      <div style="display:flex">{#each spans as s}<button onclick={s.pick} aria-pressed={s.on} style="min-height:36px;min-width:58px;border:0;background:{s.bg};color:{s.fg};font-weight:700">{s.t}</button>{/each}</div>
+  <div style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:22px">
+    <div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;min-height:40px;margin-bottom:6px">
+        <h2 style="margin:0;font-size:22px;font-weight:700">US sectors</h2>
+        <div style="display:flex">{#each spans as s}<button onclick={s.pick} aria-pressed={s.on} style="min-height:36px;min-width:52px;padding:0 8px;border:0;background:{s.bg};color:{s.fg};font-weight:700">{s.t}</button>{/each}</div>
+      </div>
+      <div class="tiles" style="display:grid;grid-auto-rows:minmax(79px,auto);gap:2px">
+        {#each sectors as s}
+          <div style="grid-column:{s.span};box-sizing:border-box;padding:8px 10px;background:{s.bg};color:#FFFFFF;display:flex;flex-direction:column;justify-content:space-between;gap:4px"><span style="font-size:15px;line-height:1.15;font-weight:500">{s.n}</span><b style="font-size:19px;line-height:1">{s.p}</b></div>
+        {/each}
+      </div>
     </div>
-    <div class="map" style="position:relative;flex:1;min-height:560px">
-      {#each sectors as s}
-        <div style="position:absolute;left:{s.x};top:{s.y};width:{s.w};height:{s.h};box-sizing:border-box;border:2px solid {c.head};background:{s.bg};color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.2"><b class="sec" style="font-size:{s.f}">{s.n}</b><span style="font-size:15px">{s.p}</span></div>
-      {/each}
+    <div>
+      <h2 style="margin:0 0 6px;font-size:19px;font-weight:700">This week</h2>
+      <div style="display:grid;grid-template-columns:44px 1fr;font-size:15px">
+        {#each prices.week as w}<b style="padding:4px 0;border-top:1px solid {c.line}">{w.d}</b><span style="padding:4px 0;border-top:1px solid {c.line}">{w.t}</span>{/each}
+      </div>
     </div>
   </div>
 
@@ -280,12 +282,6 @@
       <table class="mk"><tbody>
         {#each us as r}<tr><th scope="row" style="width:48%;padding:4px 0;border-top:1px solid {c.line}">{r.n}</th><td style="width:30%;border-top:1px solid {c.line}">{r.v}</td><td style="width:22%;border-top:1px solid {c.line};color:{r.c}">{r.p}</td></tr>{/each}
       </tbody></table>
-    </div>
-    <div>
-      <h2 style="margin:0 0 6px;font-size:19px;font-weight:700">This week</h2>
-      <div style="display:grid;grid-template-columns:44px 1fr">
-        {#each prices.week as w}<b style="padding:4px 0;border-top:1px solid {c.line}">{w.d}</b><span style="padding:4px 0;border-top:1px solid {c.line}">{w.t}</span>{/each}
-      </div>
     </div>
   </div>
   <p style="flex:1 1 100%;margin:0;font-size:13px;color:{c.soft}">{note}</p>
