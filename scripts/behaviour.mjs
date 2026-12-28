@@ -3,10 +3,11 @@ import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { CH } from '../src/design.js';
 import { news, prices, stocks } from './design-news.js';
+import { use } from './mode.js';
 
 const url = process.argv[2] || 'http://localhost:5173/';
 const browser = await chromium.launch({ channel: 'chrome' });
-const open = async (iso, opts = {}) => {
+const open = async (iso, opts = {}, mode = 'wall') => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'America/New_York', ...opts });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
@@ -20,6 +21,7 @@ const open = async (iso, opts = {}) => {
   await page.route(/youtube\.com|ytimg\.com/, r => r.abort());
   page.on('pageerror', e => { throw e; });
   if (iso) await page.clock.install({ time: new Date(iso) });
+  await use(page, mode);
   await page.goto(url);
   return page;
 };
@@ -180,6 +182,53 @@ await Promise.all([
       await p.getByRole('button', { name: allow ? 'Ashburn 38°, cloudy' : 'Set your city' }).waitFor();
       await context.close();
     }
+  },
+  // The map: channels, story dots, reading aloud, and what is remembered
+  async () => {
+    const p = await open(null, {}, 'map'), side = p.locator('section[aria-label="Live channels"] article'), text = () => side.innerText();
+    await p.waitForSelector('.dot');
+    assert.equal(await p.getByText('Open on YouTube').count(), 0);
+    const n = await p.locator('.dot').count(); assert.ok(n >= 8 && n <= 16, n + ' dots');
+    await p.getByRole('button', { name: 'Show DW News' }).click();
+    assert.match(await text(), /DW News[\s\S]*Berlin[\s\S]*Ukraine reported to hit/);
+    assert.equal(await p.getByRole('button', { name: 'Show DW News' }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await p.locator('section svg path[stroke="#FF5A4E"]').count(), 1);
+    assert.equal(await side.locator('a').count(), 3);
+    // Off the air: says so
+    await p.getByRole('button', { name: 'Show CNA' }).click();
+    assert.match(await text(), /CNA is not live right now\s+Check YouTube/);
+    // A dot shows its story and a channel for the region that is live
+    const dot = p.getByRole('button', { name: 'Houthis hit a power substation in Jeddah' });
+    await dot.click();
+    assert.match(await text(), /Al Jazeera English[\s\S]*Houthis hit a power substation/);
+    assert.equal(await dot.getAttribute('aria-pressed'), 'true');
+    await p.getByRole('button', { name: 'Show BBC News' }).click();
+    assert.equal(await dot.getAttribute('aria-pressed'), 'false');
+    assert.ok(!(await text()).includes('Houthis'));
+    // Reading aloud marks the matching dot and leaves the channel alone
+    await p.getByRole('button', { name: 'Read the headlines' }).click();
+    const h = await p.locator('section[aria-label=Headlines] a').evaluateAll(l => l.find(a => getComputedStyle(a).backgroundColor === 'rgb(200, 40, 30)').querySelector('.fit').textContent);
+    const same = p.locator(`.dot[title=${JSON.stringify(h)}]`);
+    if (await same.count()) assert.equal(await same.getAttribute('aria-pressed'), 'true');
+    assert.match(await text(), /BBC News/);
+    await p.getByRole('button', { name: 'Stop reading' }).click();
+    assert.equal(await p.locator('.dot[aria-pressed=true]').count(), 0);
+    // Remembered: the channel at once, the sound at the first click
+    await p.getByRole('button', { name: 'Turn sound on' }).click();
+    await p.reload(); await p.waitForSelector('.dot');
+    assert.match(await text(), /BBC News[\s\S]*Turn sound on/);
+    await p.getByRole('button', { name: 'Name', exact: true }).click();
+    await p.getByRole('button', { name: 'Turn sound off' }).click();
+    await p.reload(); await p.waitForSelector('.dot');
+    await p.getByRole('button', { name: 'Name', exact: true }).click(); await p.waitForTimeout(100);
+    assert.match(await text(), /Turn sound on/);
+  },
+  // No headlines: no dots and no legend
+  async () => {
+    const p = await open(null, {}, 'map');
+    await p.route('**/api/news', r => r.abort()); await p.reload();
+    await p.getByText('No headlines available right now').first().waitFor();
+    assert.equal(await p.locator('.dot').count(), 0); assert.equal(await p.getByText('Today’s stories').count(), 0);
   },
   // Reduced motion
   async () => {

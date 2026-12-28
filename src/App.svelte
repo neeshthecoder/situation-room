@@ -3,11 +3,15 @@
   import Player from './Player.svelte';
   import Weather from './Weather.svelte';
   import AddStock from './AddStock.svelte';
-  import { PAL, CH, SEC } from './design.js';
+  import MapSection from './MapSection.svelte';
+  import { PAL, CH, SEC, VIDEO } from './design.js';
 
   const c = PAL.Black;
 
-  let order = $state(CH.map(x => x.id));
+  const remember = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  const recall = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  // The channel on the large screen comes first; it is remembered between visits
+  let order = $state(CH.map(x => x.id).sort((a, b) => (b === recall('channel')) - (a === recall('channel'))));
   // Headlines by desk, from /api/news. A list that arrives during reading waits until it ends.
   let news = $state(['Washington', 'Middle East', 'Europe', 'Asia', 'AI', 'Deals'].map(name => ({ name, items: [] })));
   let waiting, newsFailed = $state(false), newsAsked = $state(false);
@@ -43,6 +47,9 @@
       if (Math.floor(n / 60000) !== Math.floor(now / 60000)) now = n;
     };
     const timer = setInterval(tick, 1000);
+    // Browsers allow sound only after a click, so a remembered "on" waits for the first one
+    const wake = e => { window.removeEventListener('click', wake); if (recall('sound') === 'on' && !e.target.closest?.('[data-sound]')) sound = true; };
+    window.addEventListener('click', wake);
     checkLive();
     checkNews();
     checkPrices();
@@ -54,6 +61,7 @@
     document.addEventListener('visibilitychange', tick);
     return () => {
       clearInterval(timer);
+      window.removeEventListener('click', wake);
       clearInterval(poll);
       clearInterval(newsPoll);
       clearInterval(pricesPoll);
@@ -150,11 +158,14 @@
   const ended = () => setTimeout(checkLive, Math.max(0, asked + 30000 - Date.now()));
   const smaller = e => { const s = e.target.src; if (s.includes('maxresdefault')) e.target.src = s.replace('maxresdefault', 'hqdefault'); };
   const main = $derived(by(order[0]));
-  const tiles = $derived(order.slice(1).map((id, k) => ({
+  const tiles = $derived(order.slice(1).map(id => ({
     ...by(id),
     aria: 'Bring ' + by(id).name + ' to the main screen',
-    pick: () => { const o = order.slice(); o[k + 1] = order[0]; o[0] = id; order = o; }
+    pick: () => show(id)
   })));
+  // Swaps a channel with the one on the large screen
+  function show(id) { const o = order.slice(); o[o.indexOf(id)] = order[0]; o[0] = id; order = o; remember('channel', id); }
+  const turnSound = () => { sound = !sound; remember('sound', sound ? 'on' : 'off'); };
 
   // Headlines, and reading them aloud
   const desks = $derived(news.map(({ name, items }) => ({
@@ -230,6 +241,9 @@
   <button onclick={play} style="align-self:stretch;min-height:50px;padding:0 24px;border:0;background:{c.btn};color:{c.btnInk};font-size:15px;font-weight:700">{playLabel}</button>
 </header>
 
+{#if VIDEO === 'map'}
+<MapSection channels={CH.map(x => by(x.id))} {main} {news} reading={flat[i]?.u} {sound} onsound={turnSound} onpick={show} onend={ended} onblocked={v => { blocked = [...blocked, v]; }} {smaller} {dark} />
+{:else}
 <section aria-label="Live channels" class="wall" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:{c.head}">
   <article class="main" style="display:flex;flex-direction:column;background:{c.cap};color:{c.capInk}">
     {#if main.video}
@@ -238,7 +252,7 @@
       {@render dark(main)}
     {/if}
     <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 24px 14px">
-      <div style="display:flex;gap:18px;align-items:baseline"><b style="font-size:16px">{main.name}</b><span>{main.city} {main.time}</span><span style="flex:1"></span>{#if main.video}<button onclick={() => { sound = !sound; }} style="padding:0;border:0;background:none;text-align:left;font-weight:700">{sound ? 'Turn sound off' : 'Turn sound on'}</button>{/if}</div>
+      <div style="display:flex;gap:18px;align-items:baseline"><b style="font-size:16px">{main.name}</b><span>{main.city} {main.time}</span><span style="flex:1"></span>{#if main.video}<button data-sound onclick={turnSound} style="padding:0;border:0;background:none;text-align:left;font-weight:700">{sound ? 'Turn sound off' : 'Turn sound on'}</button>{/if}</div>
       <h2 class="cap" style="margin:0;font-size:27px;line-height:1.12;font-weight:700;letter-spacing:-0.012em;text-wrap:balance"><a href={main.u} title={main.h} target="_blank" rel="noopener"><span class="fit">{main.h}</span></a></h2>
     </div>
   </article>
@@ -257,6 +271,7 @@
     </div>
   {/each}
 </section>
+{/if}
 
 <section aria-label="Headlines" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:26px 24px;padding:22px 24px 34px">
   {#each desks as k}

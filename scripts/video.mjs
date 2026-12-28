@@ -11,12 +11,12 @@ const open = async (width, height = 900) => {
   const page = await browser.newPage({ viewport: { width, height } });
   page.setDefaultTimeout(20000);
   await page.goto(url);
-  await page.waitForSelector('.wall img');
+  await page.waitForSelector('section[aria-label="Live channels"] button img');
   return page;
 };
 const playing = p => p.waitForSelector('.player.shown');
 const state = p => p.frames().find(f => /youtube(-nocookie)?\.com\/embed/.test(f.url())).evaluate(() => { const v = document.querySelector('video'); return { t: v.currentTime, muted: v.muted, paused: v.paused }; });
-const snap = (p, name) => p.locator('.wall').screenshot({ path: `.compare/video-${name}.png` });
+const snap = (p, name) => p.locator('section[aria-label="Live channels"]').screenshot({ path: `.compare/video-${name}.png` });
 const results = await Promise.allSettled([
   async () => {
     const start = Date.now(), p = await open(1440, 1000);
@@ -26,7 +26,7 @@ const results = await Promise.allSettled([
     assert.ok((await state(p)).muted);
     await p.waitForTimeout(1000);
     await snap(p, 'start');
-    await p.mouse.move(350, 250); await p.mouse.click(350, 250); await p.waitForTimeout(800);
+    await p.mouse.move(1150, 250); await p.mouse.click(1150, 250); await p.waitForTimeout(800);
     assert.ok(!(await state(p)).paused, 'a click on the picture must not pause it');
     await snap(p, 'hover');
     await p.getByRole('button', { name: 'Turn sound on' }).click(); await p.waitForTimeout(1500);
@@ -36,7 +36,7 @@ const results = await Promise.allSettled([
       const ms = await p.evaluate(n => new Promise(done => {
         const box = document.querySelector('.player'), t = performance.now(); let hid = false;
         new MutationObserver((_, o) => { const on = box.classList.contains('shown'); if (!on) hid = true; else if (hid) { o.disconnect(); done(Math.round(performance.now() - t)); } }).observe(box, { attributes: true });
-        [...document.querySelectorAll('.wall button')].find(b => b.ariaLabel?.startsWith('Bring ' + n)).click();
+        [...document.querySelectorAll('section[aria-label="Live channels"] button')].find(b => b.ariaLabel === 'Show ' + n).click();
       }), name);
       console.log(`swap to ${name}: ${ms} ms`);
       assert.ok(ms < 2000, 'swap is quick');

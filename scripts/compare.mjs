@@ -9,9 +9,13 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CH } from '../src/design.js';
 import { news, prices, stocks } from './design-news.js';
+import { use } from './mode.js';
 
 const app = process.argv[2] || 'http://localhost:5173/';
-const pages = { app, reference: pathToFileURL(resolve('design/reference.html')).href };
+const designs = {
+  wall: { folder: 'design', page: 'design/reference.html', 1440: 'design/desktop-1440.png', 390: 'design/phone-390.png' },
+  map: { folder: 'map-update', page: 'map-update/reference-map.html', 1440: 'map-update/map-desktop-1440.png', 390: 'map-update/map-phone-390.png' }
+};
 mkdirSync('.compare', { recursive: true });
 
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -19,12 +23,13 @@ const browser = await chromium.launch({ channel: 'chrome' });
 // and where one headline line fits that is 1/32 px too wide here. "fitted" gives that
 // line the room, in this test only, so the rest of the page can be compared in place.
 const fit = 'section[aria-label=Headlines] a{margin-right:-8.05px!important}';
-const shot = async (name, url, width, css = '') => {
+const shot = async (mode, name, url, width, css = '') => {
   const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: 'America/New_York', locale: 'en-US' });
   const page = await context.newPage();
   page.on('pageerror', e => { console.log('page error', name, e.message); process.exitCode = 1; });
   page.on('console', m => { if (m.type() === 'error') { console.log('console error', name, m.text()); process.exitCode = 1; } });
-  await page.clock.setFixedTime(new Date('2026-12-28T01:52:00-05:00'));
+  await page.clock.setFixedTime(new Date(mode === 'map' ? '2026-12-28T02:36:00-05:00' : '2026-12-28T01:52:00-05:00'));
+  if (name !== 'reference') await use(page, mode);
   // The drawings stand in for the live pictures, and the sound button for the old YouTube link
   await context.addInitScript(() => localStorage.setItem('place', JSON.stringify({ name: 'Ashburn', lat: 39.04, lon: -77.49, f: true })));
   await page.route('https://api.open-meteo.com/**', r => r.fulfill({ json: { current: { temperature_2m: 38, weather_code: 61 } } }));
@@ -35,14 +40,21 @@ const shot = async (name, url, width, css = '') => {
   await page.route('https://www.youtube.com/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await page.route('https://i.ytimg.com/**', r => r.fulfill({ path: 'design/' + CH.find(c => c.id === new URL(r.request().url()).pathname.split('/')[2]).img.slice(1) }));
   await page.goto(url, { waitUntil: 'load' });
-  if (name === 'reference') await page.evaluate(() => { [...document.querySelectorAll('.main a')].find(a => a.textContent === 'Open on YouTube').textContent = 'Turn sound on'; [...document.querySelectorAll('h2')].find(h => h.textContent === 'Asia, trading now').textContent = 'Asia';
+  if (name === 'reference') await page.evaluate(() => { [...document.querySelectorAll('article a')].find(a => a.textContent === 'Open on YouTube').textContent = 'Turn sound on'; [...document.querySelectorAll('h2')].find(h => h.textContent === 'Asia, trading now').textContent = 'Asia';
     // The menu became a search box, and Month was added
     const m = document.querySelector('select[aria-label="Add a stock"]'), i = document.createElement('input'); i.placeholder = 'Add stock'; i.style.cssText = m.style.cssText + ';box-sizing:border-box;font:inherit;color:#fff'; m.replaceWith(i);
-    const w = [...document.querySelectorAll('button')].find(b => b.textContent === 'Week'), n = w.cloneNode(true); n.textContent = 'Month'; w.after(n); const t = document.querySelector('.wall').lastElementChild; t.querySelector('b').textContent = 'CNA'; const s = t.querySelector('b + span'); s.textContent = s.textContent.replace('Taipei', 'Singapore'); });
-  else await page.waitForFunction(() => document.querySelectorAll('.wall img').length === 9 && document.querySelectorAll('section[aria-label=Headlines] a').length === 30 && document.querySelector('header').textContent.includes('38°') && document.querySelectorAll('.mk tr').length === 15 && document.querySelectorAll('.wl tbody tr').length === 19);
-  await page.addStyleTag({ content: '.track{animation:none!important}' + css });
+    const w = [...document.querySelectorAll('button')].find(b => b.textContent === 'Week'), n = w.cloneNode(true); n.textContent = 'Month'; w.after(n); const t = document.querySelector('.wall')?.lastElementChild;
+    if (!t) {
+      // CNA took TaiwanPlus's place, with its line going to Singapore
+      const b = [...document.querySelectorAll('button')].find(b => b.textContent.includes('TaiwanPlus')); b.style.left = 724 / 8.4 + '%'; b.querySelector('b').textContent = 'CNA';
+      document.querySelector('path[d^="M748"]').setAttribute('d', 'M724 287L695 287'); const m = document.querySelector('circle[cx="748"]'); m.setAttribute('cx', 695); m.setAttribute('cy', 287);
+      return;
+    }
+    t.querySelector('b').textContent = 'CNA'; const s = t.querySelector('b + span'); s.textContent = s.textContent.replace('Taipei', 'Singapore'); });
+  else await page.waitForFunction(() => document.querySelectorAll('section[aria-label="Live channels"] img').length >= 9 && document.querySelectorAll('section[aria-label=Headlines] a').length === 30 && document.querySelector('header').textContent.includes('38°') && document.querySelectorAll('.mk tr').length === 15 && document.querySelectorAll('.wl tbody tr').length === 19);
+  await page.addStyleTag({ content: '.track{animation:none!important}' + (mode === 'map' ? 'section[aria-label="Live channels"] button[title]{visibility:hidden}' : '') + css });
   await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode())]));
-  const file = `.compare/${name}-${width}.png`;
+  const file = `.compare/${mode}-${name}-${width}.png`;
   await page.screenshot({ path: file, fullPage: true });
   await context.close();
   return file;
@@ -91,9 +103,10 @@ const diff = (label, a, b, out) => {
   console.log(`${label}: ${x.width}x${x.height}, ${n} pixels differ` + (n ? `, x ${left}-${right}, y ${top}-${bottom}, largest channel difference ${worst}` : ''));
   if (n) process.exitCode = 1;
 };
-await Promise.all([[1440, 'design/desktop-1440.png'], [390, 'design/phone-390.png']].map(async ([width, design]) => {
-  const [a, r, f] = await Promise.all([shot('app', pages.app, width), shot('reference', pages.reference, width), shot('fitted', pages.app, width, fit)]);
-  diff(`${width} app against reference.html`, a, r, `.compare/diff-reference-${width}.png`);
-  layout(`${width} app against design screenshot`, f, design);
+for (const mode of (process.env.MODE || 'map,wall').split(',')) await Promise.all([1440, 390].map(async width => {
+  const d = designs[mode], ref = pathToFileURL(resolve(d.page)).href;
+  const [a, r, f] = await Promise.all([shot(mode, 'app', app, width), shot(mode, 'reference', ref, width), shot(mode, 'fitted', app, width, fit)]);
+  diff(`${mode} ${width} app against reference`, a, r, `.compare/diff-${mode}-${width}.png`);
+  layout(`${mode} ${width} app against design screenshot`, f, d[width]);
 }));
 await browser.close();
