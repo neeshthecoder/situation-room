@@ -1,0 +1,13 @@
+{
+  "name": "news-wall",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // The login check runs before every file, not only the data
+  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": true },
+  "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "Desk" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Desk"] }],
+  "observability": { "enabled": true }
+  // Set with "wrangler secret put", never here: FINNHUB_KEY, FRED_KEY, FIRST_WATCHLIST, TEAM_DOMAIN, POLICY_AUD
+}

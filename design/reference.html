@@ -24,9 +24,9 @@ input::placeholder{color:inherit;opacity:1}
 .tag{font-size:clamp(11px,.9vw,13px)}
 @media(max-width:1179px){.split{grid-template-columns:minmax(0,1fr)}.tag{font-size:13px}}
 @media(max-width:760px){.map-area{min-width:700px}}
-/* The top bar stays in view; on phones only the ticker and button do */
+/* The top bar stays in view; on phones only the ticker does */
 .top{position:sticky;top:0;z-index:10}
-@media(max-width:760px){.top{top:-90px}}
+@media(max-width:760px){.tape{min-height:40px}.top{top:-90px}}
 </style>
 </head>
 <body>
@@ -43,7 +43,6 @@ input::placeholder{color:inherit;opacity:1}
       <template data-for="tape" data-as="t"><span aria-hidden="{{t.dup}}" style="padding-right:30px;white-space:nowrap;font-size:15px">{{t.n}} <b>{{t.v}}</b> <span style="color:{{t.c}}">{{t.p}}</span></span></template>
     </span>
   </a>
-  <button onClick="{{play}}" style="align-self:stretch;min-height:50px;padding:0 24px;border:0;background:{{c.btn}};color:{{c.btnInk}};font-size:15px;font-weight:700">{{playLabel}}</button>
 </header>
 
 <section aria-label="Live channels" class="split" style="display:grid;gap:4px;background:#000000">
@@ -232,21 +231,11 @@ const DOTS = [["Middle East",0,"aje",501.6,169.5],["Europe",0,"dw",503.1,103.2],
 const POS = {"aje": [560, 200], "nbc": [8, 148], "bbg": [8, 250], "bbc": [214, 6], "sky": [214, 107], "f24": [214, 208], "eur": [372, 214], "dw": [566, 6], "cna": [716, 206]};
 const SHORT = { aje: 'Al Jazeera', nbc: 'NBC News', dw: 'DW News' };
 class Component extends DCLogic {
-  state = { order: CH.map(c => c.id), i: -1, story: null, span: 0, gone: [], sort: '', now: Date.now() };
+  state = { order: CH.map(c => c.id), story: null, span: 0, gone: [], sort: '', now: Date.now() };
   componentDidMount() { this.clock = setInterval(() => { const n = Date.now(); if (Math.floor(n / 60000) !== Math.floor(this.state.now / 60000)) this.setState({ now: n }); }, 1000); }
-  componentWillUnmount() { this.stop(); clearInterval(this.clock); }
-  stop() { this.run = (this.run || 0) + 1; clearTimeout(this.t); try { window.speechSynthesis.cancel(); } catch (e) {} }
-  say(i) {
-    if (i >= FLAT.length) { this.stop(); this.setState({ i: -1 }); return; }
-    const run = this.run; this.setState({ i });
-    const next = () => { if (this.run === run) { clearTimeout(this.t); this.t = setTimeout(() => this.run === run && this.say(i + 1), 300); } };
-    let spoke = false;
-    const first = i === 0 || FLAT[i - 1].desk !== FLAT[i].desk;
-    try { const u = new SpeechSynthesisUtterance((first ? FLAT[i].desk + '. ' : '') + FLAT[i].h); u.lang = 'en-US'; u.onstart = () => { spoke = true; }; u.onend = next; this.u = u; window.speechSynthesis.speak(u); } catch (e) {}
-    this.t = setTimeout(() => { if (!spoke) next(); }, 4000);
-  }
+  componentWillUnmount() { clearInterval(this.clock); }
   renderVals() {
-    const { order, story, i, span, gone, sort } = this.state, c = PAL.Black, by = id => { const x = CH.find(y => y.id === id); return { ...x, time: clock(this.state.now, x.zone) }; };
+    const { order, story, span, gone, sort } = this.state, c = PAL.Black, by = id => { const x = CH.find(y => y.id === id); return { ...x, time: clock(this.state.now, x.zone) }; };
     const now = new Date(this.state.now), hr = now.getHours();
     const col = v => v === null || v === 0 ? c.soft : v > 0 ? c.up : c.down;
     const max = [2, 4, 8, 20][span], G = [22, 116, 68], R = [176, 52, 44];
@@ -262,12 +251,10 @@ class Component extends DCLogic {
       today: now.toLocaleDateString('en-US', { weekday: 'long' }) + ' ' + now.getDate() + ' ' + now.toLocaleDateString('en-US', { month: 'long' }) + ', ' + clock(this.state.now),
       tape: tape.map(t => ({ ...t, dup: 'false' })).concat(tape.map(t => ({ ...t, dup: 'true' }))),
       tiles: CH.map(x => { const on = x.id === order[0]; return { ...x, on, short: SHORT[x.id] || x.name, x: POS[x.id][0] / 8.4 + '%', y: POS[x.id][1] / 4.14 + '%', edge: on ? '#E5372C' : '#0D0D0D', bg: on ? '#C8281E' : '#1C1C1C', aria: 'Show ' + x.name, pick: () => this.setState({ order: [x.id], story: null }) }; }),
-      dots: DOTS.map(([desk, n, ch, x, y]) => { const a = H[desk][n], on = a === story || (i >= 0 && FLAT[i].u === a[2]); return { h: a[0], on, x: x / 8.4 + '%', y: y / 4.14 + '%', z: on ? 4 : 3, size: on ? '18px' : '11px', ring: on ? '3px solid #FFFFFF' : '0', fill: on ? '#E5372C' : '#FFD23F', pick: () => this.setState({ story: a, order: [ch] }) }; }),
+      dots: DOTS.map(([desk, n, ch, x, y]) => { const a = H[desk][n], on = a === story; return { h: a[0], on, x: x / 8.4 + '%', y: y / 4.14 + '%', z: on ? 4 : 3, size: on ? '18px' : '11px', ring: on ? '3px solid #FFFFFF' : '0', fill: on ? '#E5372C' : '#FFD23F', pick: () => this.setState({ story: a, order: [ch] }) }; }),
       ln: Object.fromEntries(CH.map(x => [x.id, x.id === order[0] ? '#FF5A4E' : '#8A8A8A'])),
       more: H[story ? Object.keys(H).find(k => H[k].includes(story)) : by(order[0]).desk].filter(a => a[2] !== (story ? story[2] : by(order[0]).u)).slice(0, 2).map(a => ({ h: a[0], u: a[2] })),
-      desks: Object.keys(H).map(name => ({ name, items: FLAT.map((s, k) => ({ ...s, bg: k === i ? c.btn : 'transparent', fg: k === i ? c.btnInk : c.ink, sc: k === i ? c.btnInk : c.soft })).filter(s => s.desk === name) })),
-      playLabel: i >= 0 ? 'Stop reading' : 'Read the headlines',
-      play: () => { const on = i >= 0; this.stop(); if (on) this.setState({ i: -1 }); else this.say(0); },
+      desks: Object.keys(H).map(name => ({ name, items: FLAT.map(s => ({ ...s, bg: 'transparent', fg: c.ink, sc: c.soft })).filter(s => s.desk === name) })),
       rows: rows.map(w => ({ n: w[0], l: w[1], d: (w[2] < 0 ? '−' : '+') + Math.abs(w[2]).toFixed(2), p: pct2(w[3]), c: col(w[3]), aria: 'Remove ' + w[0], drop: () => this.setState({ gone: [...gone, w[0]] }) })),
       addable: gone.length ? gone.map(g => ({ v: g, t: g, off: false })) : [{ v: '-', t: 'The real app will search any ticker', off: true }],
       add: e => { const v = e.target.value; if (v) this.setState({ gone: gone.filter(g => g !== v) }); },

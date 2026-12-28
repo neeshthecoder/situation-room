@@ -1,3 +1,5 @@
+import { recall, save } from './memory.js';
+
 // Finds each channel's current live stream. Channel IDs are permanent; handles and video IDs are not.
 export const CHANNELS = {
   aje: 'UCNye-wNBqNL5ZzHSJj3l8Bg',
@@ -32,6 +34,7 @@ let last = {}, checked = 0, pending;
 
 // All channels, checked at most every five minutes. If a check fails, the last good answer stays.
 export function liveChannels() {
+  if (!checked) ({ last, checked } = recall('live') ?? { last, checked });
   if (Date.now() - checked < KEEP) return Promise.resolve(last);
   return pending ??= Promise.all(Object.entries(CHANNELS).map(async ([id, channel]) => {
     try { return [id, await findLive(channel)]; }
@@ -40,6 +43,7 @@ export function liveChannels() {
     last = Object.fromEntries(l);
     // If any channel has no answer at all, try again after 30 seconds
     checked = Date.now() - (l.some(([, v]) => v.status === 'unknown') ? KEEP - 30000 : 0);
+    save('live', { last, checked });
     return last;
   }).finally(() => { pending = undefined; });
 }

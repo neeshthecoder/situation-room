@@ -5,14 +5,14 @@
   import { PAL } from './design.js';
   import { dots as findDots } from './places.js';
   const c = PAL.Black;
-  // channels: every channel with its live state; main: the one playing; reading: address of the headline being read aloud
-  let { channels, main, news, reading, sound, onsound, onpick, onend, onblocked, smaller, dark } = $props();
+  // channels: every channel with its live state; main: the one playing
+  let { channels, main, news, sound, onsound, onpick, onend, onblocked, smaller, dark } = $props();
 
   let story = $state(null);
   const MARKS = [...new Map(channels.map(x => [x.dot.join(), x.dot])).values()];
   const placed = $derived(findDots(news, channels.map(x => [...x.box, 114, 97]), MARKS));
   const dots = $derived(placed.map(d => {
-    const on = d.story.u === story?.u || d.story.u === reading;
+    const on = d.story.u === story?.u;
     return {
       h: d.story.h, on, x: d.x / 8.4 + '%', y: d.y / 4.14 + '%', z: on ? 4 : 3, size: on ? '18px' : '11px', ring: on ? '3px solid #FFFFFF' : '0', fill: on ? '#E5372C' : '#FFD23F',
       // The best channel for the region that is on the air

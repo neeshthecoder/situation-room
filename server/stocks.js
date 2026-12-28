@@ -4,7 +4,7 @@ import { keep } from './markets.js';
 const DEFAULT = [['NVDA', 'NVIDIA'], ['TSLA', 'Tesla'], ['PLTR', 'Palantir'], ['AMD', 'AMD'], ['AAPL', 'Apple'], ['MSFT', 'Microsoft'], ['META', 'Meta'], ['GOOGL', 'Alphabet'], ['AMZN', 'Amazon'], ['AVGO', 'Broadcom'], ['MSTR', 'Strategy'], ['COIN', 'Coinbase'], ['JPM', 'JPMorgan Chase'], ['LLY', 'Eli Lilly'], ['WMT', 'Walmart'], ['XOM', 'ExxonMobil'], ['NFLX', 'Netflix'], ['ORCL', 'Oracle'], ['V', 'Visa']].map(([s, n]) => ({ s, n }));
 // Each sector is followed through the fund that holds its S&P 500 companies
 const SECTORS = ['XLK', 'XLF', 'XLV', 'XLY', 'XLC', 'XLI', 'XLP', 'XLE', 'XLU', 'XLRE', 'XLB'];
-export const MOST = 40; // with the sectors, this stays inside 60 requests a minute
+export const MOST = 25; // with the sectors, this stays inside the host's 50 requests at a time
 const SYMBOL = /^[A-Z][A-Z0-9.\-]{0,9}$/;
 
 // store: { read(): Promise<list | null>, write(list): Promise }

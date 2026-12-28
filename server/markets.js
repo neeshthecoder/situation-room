@@ -1,4 +1,6 @@
 // Indexes, oil, yield, currencies, bitcoin and the economic calendar, from sources that need no key
+import { recall, save } from './memory.js';
+
 export const get = async (url, as = 'json') => {
   const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; personal dashboard)' }, signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error(`answered ${r.status}`);
@@ -9,12 +11,13 @@ export const get = async (url, as = 'json') => {
 // Keeps the last good answer, and asks again only when it is older than `every`
 const kept = new Map();
 export async function keep(name, every, ask) {
-  const k = kept.get(name) ?? {};
+  const k = kept.get(name) ?? { ...recall('keep ' + name) };
   kept.set(name, k);
   if (Date.now() - (k.tried ?? 0) < (k.failed ? 60000 : every)) return k.value;
   k.asking ??= ask().then(v => { k.value = v; k.failed = false; }, e => { k.failed = true; console.warn(`${name}: ${e.message}`); })
-    .finally(() => { k.tried = Date.now(); k.asking = undefined; });
-  if (k.value === undefined) await k.asking;
+    .finally(() => { k.tried = Date.now(); k.asking = undefined; save('keep ' + name, { value: k.value, failed: k.failed, tried: k.tried }); });
+  // Nothing yet, or left over from a long sleep: wait for the new one
+  if (k.value === undefined || Date.now() - k.tried > 2 * every + 60000) await k.asking;
   return k.value;
 }
 
@@ -23,8 +26,14 @@ const HOUR = 36e5;
 
 // The last two published values of a FRED series
 export const lastTwo = csv => csv.trim().split('\n').slice(1).map(l => l.trim().split(',')).filter(([, v]) => v && !isNaN(v)).slice(-2).map(([date, v]) => ({ date, v: +v }));
+// FRED's official service needs a free key. Without one, its public download page is used, which refuses some computers.
+let fredKey;
+export const useFred = key => { fredKey = key; };
+const askFred = (path, q) => get(`https://api.stlouisfed.org/fred/${path}?${new URLSearchParams({ ...q, api_key: fredKey, file_type: 'json' })}`);
 const fred = id => keep(id, HOUR, async () => {
-  const l = lastTwo(await get(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}&cosd=${day(new Date(), -21)}`, 'text'));
+  const l = fredKey
+    ? (await askFred('series/observations', { series_id: id, observation_start: day(new Date(), -21) })).observations.filter(o => o.value !== '' && !isNaN(o.value)).slice(-2).map(o => ({ date: o.date, v: +o.value }))
+    : lastTwo(await get(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}&cosd=${day(new Date(), -21)}`, 'text'));
   if (l.length < 2) throw new Error('had too few values');
   return l;
 });
@@ -86,10 +95,13 @@ const events = () => keep('calendar', 6 * HOUR, async () => {
       const by = {};
       for (const a of l) (by[a.competitiveAuctionCloseDate.slice(0, 10)] ??= []).push(parseInt(a.securityTerm));
       return Object.entries(by).map(([d, y]) => [d, `${[...new Set(y)].sort((a, b) => a - b).join(' and ')}-year ${y.length > 1 ? 'auctions' : 'auction'}`]);
-    })()
+    })(),
+    // The Labor Department refuses automated requests, but FRED lists its dates
+    ...(fredKey ? [[50, 'Jobs report'], [10, 'Consumer prices']] : []).map(async ([release_id, n]) =>
+      (await askFred('release/dates', { release_id, include_release_dates_with_no_data: 'true', sort_order: 'desc', limit: 40 })).release_dates.map(d => [d.date, n]))
   ]);
   const ok = parts.filter(p => p.status === 'fulfilled');
-  parts.forEach((p, i) => p.status === 'rejected' && console.warn(`calendar ${['Fed', 'BEA', 'Census', 'Treasury'][i]}: ${p.reason.message}`));
+  parts.forEach((p, i) => p.status === 'rejected' && console.warn(`calendar ${['Fed', 'BEA', 'Census', 'Treasury', 'jobs', 'prices'][i]}: ${p.reason.message}`));
   if (!ok.length) throw new Error('no calendar answered');
   return ok.flatMap(p => p.value);
 });

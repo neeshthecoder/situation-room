@@ -12,23 +12,20 @@
   const recall = k => { try { return localStorage.getItem(k); } catch { return null; } };
   // The channel on the large screen comes first; it is remembered between visits
   let order = $state(CH.map(x => x.id).sort((a, b) => (b === recall('channel')) - (a === recall('channel'))));
-  // Headlines by desk, from /api/news. A list that arrives during reading waits until it ends.
+  // Headlines by desk, from /api/news.
   let news = $state(['Washington', 'Middle East', 'Europe', 'Asia', 'AI', 'Deals'].map(name => ({ name, items: [] })));
-  let waiting, newsFailed = $state(false), newsAsked = $state(false);
-  const flat = $derived(news.flatMap(d => d.items.map(s => ({ desk: d.name, ...s }))));
+  let newsFailed = $state(false), newsAsked = $state(false);
   const checkNews = async () => {
     try {
       const r = await fetch('/api/news');
       if (!r.ok) throw new Error(r.status);
       const { desks } = await r.json();
-      if (i >= 0) waiting = desks; else news = desks;
+      news = desks;
       newsFailed = false;
       newsAsked = true;
     } catch { newsFailed = true; }
   };
-  $effect(() => { if (i < 0 && waiting) { news = waiting; waiting = undefined; } });
 
-  let i = $state(-1); // headline being read, -1 when silent
   let span = $state(0);
   let sort = $state('');
   let barHeight = $state(160);
@@ -68,7 +65,6 @@
       clearInterval(pricesPoll);
       clearInterval(stocksPoll);
       document.removeEventListener('visibilitychange', tick);
-      stop();
     };
   });
   const greeting = $derived.by(() => {
@@ -163,33 +159,12 @@
   function show(id) { const o = order.slice(); o[o.indexOf(id)] = order[0]; o[0] = id; order = o; remember('channel', id); }
   const turnSound = () => { sound = !sound; remember('sound', sound ? 'on' : 'off'); };
 
-  // Headlines, and reading them aloud
+  // Headlines
   const desks = $derived(news.map(({ name, items }) => ({
     name,
     note: items.length ? '' : newsFailed || newsAsked ? 'No headlines available right now' : '',
-    items: flat.map((s, k) => ({ ...s, m: s.old ? `${s.m}, as of ${clock(s.old)}` : s.m, bg: k === i ? c.btn : 'transparent', fg: k === i ? c.btnInk : c.ink, sc: k === i ? c.btnInk : c.soft })).filter(s => s.desk === name)
+    items: items.map(s => ({ ...s, m: s.old ? `${s.m}, as of ${clock(s.old)}` : s.m }))
   })));
-  let run = 0, timer, utterance;
-  function stop() { run += 1; clearTimeout(timer); try { window.speechSynthesis.cancel(); } catch {} }
-  function say(n) {
-    if (n >= flat.length) { stop(); i = -1; return; }
-    const mine = run;
-    i = n;
-    const next = () => { if (run === mine) { clearTimeout(timer); timer = setTimeout(() => run === mine && say(n + 1), 300); } };
-    let spoke = false;
-    const first = n === 0 || flat[n - 1].desk !== flat[n].desk;
-    try {
-      utterance = new SpeechSynthesisUtterance((first ? flat[n].desk + '. ' : '') + flat[n].h);
-      utterance.lang = 'en-US';
-      utterance.onstart = () => { spoke = true; };
-      utterance.onend = next;
-      window.speechSynthesis.speak(utterance);
-    } catch {}
-    timer = setTimeout(() => { if (!spoke) next(); }, 4000);
-  }
-  const playLabel = $derived(i >= 0 ? 'Stop reading' : 'Read the headlines');
-  const play = () => { const on = i >= 0; stop(); if (on) i = -1; else say(0); };
-
   // Watchlist
   const rows = $derived.by(() => {
     const l = [...market.rows];
@@ -234,10 +209,9 @@
       {#each tape as t}<span aria-hidden={t.dup} style="padding-right:30px;white-space:nowrap;font-size:15px">{t.n} <b>{t.v}</b> <span style="color:{t.c}">{t.p}</span></span>{/each}
     </span>
   </a>
-  <button onclick={play} style="align-self:stretch;min-height:50px;padding:0 24px;border:0;background:{c.btn};color:{c.btnInk};font-size:15px;font-weight:700">{playLabel}</button>
 </header>
 
-<MapSection channels={CH.map(x => by(x.id))} {main} {news} reading={flat[i]?.u} {sound} onsound={turnSound} onpick={show} onend={ended} onblocked={v => { blocked = [...blocked, v]; }} {smaller} {dark} />
+<MapSection channels={CH.map(x => by(x.id))} {main} {news} {sound} onsound={turnSound} onpick={show} onend={ended} onblocked={v => { blocked = [...blocked, v]; }} {smaller} {dark} />
 
 <section aria-label="Headlines" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:26px 24px;padding:22px 24px 34px">
   {#each desks as k}
@@ -245,7 +219,7 @@
       <h2 style="margin:0 0 9px;font-size:19px;font-weight:700">{k.name}</h2>
       {#if k.note}<span style="color:{c.soft}">{k.note}</span>{/if}
       {#each k.items as i}
-        <a href={i.u} title={i.h} target="_blank" rel="noopener" style="display:block;margin:0 -8px;padding:5px 8px 6px;background:{i.bg};color:{i.fg};font-size:15px;line-height:1.28;font-weight:500"><span class="fit">{i.h}</span><span style="display:block;margin-top:1px;font-size:13px;font-weight:400;color:{i.sc}">{i.m}</span></a>
+        <a href={i.u} title={i.h} target="_blank" rel="noopener" style="display:block;margin:0 -8px;padding:5px 8px 6px;color:{c.ink};font-size:15px;line-height:1.28;font-weight:500"><span class="fit">{i.h}</span><span style="display:block;margin-top:1px;font-size:13px;font-weight:400;color:{c.soft}">{i.m}</span></a>
       {/each}
     </div>
   {/each}

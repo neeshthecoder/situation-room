@@ -8,7 +8,6 @@ Everything in `design/reference.html` is a snapshot from 28 December 2026. Its h
 2. Day, date and time, updating each minute.
 3. City, temperature and conditions for the current location. Ask for location once, remember it, and allow a city to be typed instead.
 4. Stock ticker, moving slowly left in a seamless loop (one pass in about 110 seconds). It pauses on hover and keyboard focus, and clicking it scrolls to markets. With reduced motion on, it stays still and can be scrolled by hand.
-5. "Read the headlines" button, red. It becomes "Stop reading" while it runs.
 
 There is no app name in the header.
 
@@ -32,13 +31,12 @@ One large video on the left, with the world map and headlines on the right. Unde
 
 - A yellow dot marks where a current headline is happening. Up to 16, and none for a story with no clear place.
 - Hovering shows the headline. Clicking puts the story under the map, turns the dot red, and switches to a live channel that covers the region. Clicking a channel clears the story.
-- While headlines are read aloud, the matching dot turns red, without changing the channel.
 - Places come from matching the headline against the list in `src/places.js`. No paid AI service without approval.
 - The map is 840 by 414: `x = (lon + 128) * 3`, `y = (78 - lat) * 3`. `world.svg` is drawn 25% taller and is flattened to fit.
 
 ## Headlines
 
-- The top bar stays in view while scrolling. On phones only the ticker and button do.
+- The top bar stays in view while scrolling. On phones only the ticker does.
 - Six columns: Washington, Middle East, Europe, Asia, AI, Deals. Five stories each.
 - Every headline opens its article in a new tab, with the outlet's name underneath.
 - AI means news about AI companies and the industry (Nvidia, OpenAI, Google, chips, policy). Leave out routine model releases.
@@ -46,12 +44,6 @@ One large video on the left, with the world map and headlines on the right. Unde
 - Sources should be neutral, or slightly left-leaning at most. Use outlets with reporters of their own, not aggregators or blogs. Several links in the reference are to small sites; do not carry those over.
 - Use publishers' RSS feeds where they exist and their terms allow it. Propose a source list per desk, confirm each feed works, and get it approved before building on it.
 - Remove duplicates of the same story. Refresh about every 10 minutes, on the server.
-
-## Read the headlines
-
-- Use the browser's built-in speech (Web Speech API), which is free. Let Avaneesh pick from the voices on his device and remember the choice.
-- Read column by column, saying the desk name first. Highlight the headline being read.
-- Lower the large screen's volume while reading, then restore it.
 
 ## Markets, below the headlines
 
@@ -71,5 +63,4 @@ One user, no sign-up page. Use an established authentication library or the host
 2. Live video, after testing all nine channels for embedding.
 3. Live headlines, after the source list is approved.
 4. Live markets and weather.
-5. Read the headlines with voice choice.
-6. Login and deployment.
+5. Login and deployment.

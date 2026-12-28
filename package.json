@@ -12,7 +12,9 @@
     "video": "node scripts/video.mjs",
     "feeds": "node scripts/feeds.mjs",
     "test": "node scripts/news.test.mjs && node scripts/markets.test.mjs && node scripts/stocks.test.mjs && node scripts/places.test.mjs",
-    "check": "node scripts/behaviour.mjs"
+    "check": "node scripts/behaviour.mjs",
+    "check:online": "vite build && node scripts/worker.test.mjs",
+    "deploy": "vite build && wrangler deploy"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
@@ -20,6 +22,10 @@
     "playwright-core": "^1.66.1",
     "pngjs": "^7.0.0",
     "svelte": "^5.63.0",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "jose": "^6.3.1"
   }
 }

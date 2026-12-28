@@ -16,9 +16,9 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #4DA
 .fit{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;overflow-wrap:break-word}
 a:hover .fit{text-decoration:underline;text-underline-offset:3px}
 
-/* The top bar stays in view. On phones only its last rows do, the ticker and the button, to leave room for the page. */
+/* The top bar stays in view. On phones only its last row does, the ticker, to leave room for the page. */
 .top{position:sticky;top:0;z-index:10}
 #markets{scroll-margin-top:50px}
-@media(max-width:760px){.top{top:calc(70px - var(--bar))}#markets{scroll-margin-top:70px}}
+@media(max-width:760px){.top{top:calc(40px - var(--bar))}#markets{scroll-margin-top:40px}.tape{min-height:40px}}
 
 input::placeholder{color:inherit;opacity:1}

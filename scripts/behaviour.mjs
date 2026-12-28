@@ -101,28 +101,16 @@ await Promise.all([
     await p.locator('.tape').focus(); assert.ok(!await moved(p));
     await p.locator('.tape').click(); assert.ok(await p.evaluate(() => scrollY) > 300);
   },
-  // Reading: starts, highlights the headline, stops
-  async () => {
-    const p = await open();
-    await p.getByRole('button', { name: 'Read the headlines' }).click();
-    const lit = () => p.locator('section[aria-label=Headlines] a').evaluateAll(l => l.filter(a => getComputedStyle(a).backgroundColor === 'rgb(200, 40, 30)').length);
-    assert.equal(await lit(), 1);
-    await p.getByRole('button', { name: 'Stop reading' }).click(); assert.equal(await lit(), 0);
-  },
-  // A new list that arrives while reading waits until the reading stops
+  // A new list replaces the old one while the page is open
   async () => {
     const p = await open('2026-12-28T10:00:00-05:00');
     await p.waitForSelector('section[aria-label=Headlines] a');
-    const first = () => p.locator('section[aria-label=Headlines] a').first().innerText();
-    await p.getByRole('button', { name: 'Read the headlines' }).click();
     await p.unroute('**/api/news');
     await p.route('**/api/news', r => r.fulfill({ json: { desks: news.desks.map(d => ({ ...d, items: d.items.map(s => ({ ...s, h: 'New story' })) })) } }));
     const got = p.waitForResponse('**/api/news');
-    await p.clock.runFor(121000); await got; await p.waitForTimeout(200);
-    assert.match(await first(), /^Trump will let/);
-    await p.getByRole('button', { name: 'Stop reading' }).click();
-    await p.waitForTimeout(100);
-    assert.match(await first(), /^New story/);
+    await p.clock.runFor(121000); await got;
+    await p.locator('section[aria-label=Headlines] a', { hasText: 'New story' }).first().waitFor();
+    assert.equal(await p.getByRole('button', { name: 'Read the headlines' }).count(), 0);
   },
   // No answer at all: the page says so
   async () => {
@@ -136,18 +124,18 @@ await Promise.all([
   async () => {
     const p = await open();
     await p.waitForSelector('section[aria-label=Headlines] a');
-    for (const [width, height, seen] of [[1440, 900, 50], [390, 844, 70], [390, 845, 70]]) {
+    for (const [width, height, seen] of [[1440, 900, 50], [390, 844, 40], [390, 845, 40]]) {
       await p.setViewportSize({ width, height });
       // Without a city the bar is one row shorter; the ticker must still show
       if (height === 845) { await p.evaluate(() => { localStorage.removeItem('place'); localStorage.setItem('asked', 'true'); }); await p.context().addInitScript(() => localStorage.removeItem('place')); await p.reload(); await p.getByText('Set your city').waitFor(); }
       for (const y of [600, 1500, 1e6]) {
         await p.evaluate(v => scrollTo(0, v), y);
         await p.waitForTimeout(100);
-        const b = await p.getByRole('button', { name: 'Read the headlines' }).boundingBox();
-        assert.ok(b.y >= 0 && b.y + b.height <= 90, `${width}: button at ${b.y}`);
+        const b = await p.locator('.tape').boundingBox();
+        assert.ok(b.y >= -1 && b.y + b.height <= 60, `${width}: ticker at ${b.y}`);
         const bottom = await p.locator('header').evaluate(e => e.getBoundingClientRect().bottom);
         assert.ok(Math.abs(bottom - seen) <= 6, `${width}: bar shows ${bottom} px`);
-        assert.ok(await p.evaluate(() => { const r = document.querySelector('header button:last-of-type').getBoundingClientRect(); return document.elementFromPoint(r.x + 5, r.y + 5).closest('header') !== null; }));
+        assert.ok(await p.evaluate(() => { const r = document.querySelector('.tape').getBoundingClientRect(); return document.elementFromPoint(r.x + 5, r.y + 5).closest('header') !== null; }));
       }
       await p.screenshot({ path: `.compare/scrolled-${width}.png` });
     }
@@ -176,7 +164,7 @@ await Promise.all([
       await context.close();
     }
   },
-  // The map: channels, story dots, reading aloud, and what is remembered
+  // The map: channels, story dots and what is remembered
   async () => {
     const p = await open(), side = p.locator('section[aria-label="Live channels"]'), text = () => side.innerText();
     await p.waitForSelector('.dot');
@@ -198,14 +186,6 @@ await Promise.all([
     await p.getByRole('button', { name: 'Show BBC News' }).click();
     assert.equal(await dot.getAttribute('aria-pressed'), 'false');
     assert.ok(!(await text()).includes('Houthis'));
-    // Reading aloud marks the matching dot and leaves the channel alone
-    await p.getByRole('button', { name: 'Read the headlines' }).click();
-    const h = await p.locator('section[aria-label=Headlines] a').evaluateAll(l => l.find(a => getComputedStyle(a).backgroundColor === 'rgb(200, 40, 30)').querySelector('.fit').textContent);
-    const same = p.locator(`.dot[title=${JSON.stringify(h)}]`);
-    if (await same.count()) assert.equal(await same.getAttribute('aria-pressed'), 'true');
-    assert.match(await text(), /BBC News\s+London/);
-    await p.getByRole('button', { name: 'Stop reading' }).click();
-    assert.equal(await p.locator('.dot[aria-pressed=true]').count(), 0);
     // Remembered: the channel at once, the sound at the first click
     await p.getByRole('button', { name: 'Turn sound on' }).click();
     await p.reload(); await p.waitForSelector('.dot');

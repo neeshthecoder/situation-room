@@ -1,3 +1,5 @@
+import { recall, save } from './memory.js';
+
 // Headlines by desk from publishers' RSS feeds. Source list approved 28 December 2026.
 const FEEDS = {
   'Washington': [
@@ -118,26 +120,32 @@ let checked = 0, pending, answer;
 export async function refresh(now = Date.now()) {
   const byDesk = {};
   await Promise.all(Object.entries(FEEDS).flatMap(([desk, feeds]) => feeds.map(async ([m, url]) => {
-    try {
+    const load = async () => { try {
       const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; personal RSS reader)' }, signal: AbortSignal.timeout(12000) });
       if (!r.ok) throw new Error(`answered ${r.status}`);
       const stories = parse(await r.text());
       if (!stories.length) throw new Error('had no stories');
       good.set(url, { stories, at: now });
-    } catch (e) { console.warn(`${desk}, ${m}: ${e.message}`); }
-    const last = good.get(url);
+      save('feed ' + url, good.get(url));
+    } catch (e) { console.warn(`${desk}, ${m}: ${e.message}`); } };
+    // A slow feed does not hold up the others; when it does arrive, it is used next time
+    await Promise.race([load(), new Promise(r => setTimeout(r, 4000))]);
+    const last = good.get(url) ?? recall('feed ' + url);
     // After an hour of failures, say how old the copy is
     if (last) (byDesk[desk] ??= []).push(...last.stories.map(s => ({ ...s, m, ...(now - last.at > HOUR && { old: last.at }) })));
   })));
   answer = { at: now, desks: choose(byDesk, now) };
   checked = Date.now();
+  save('news', answer);
   return answer;
 }
 
-// Answers at once with what it has, refreshing in the background when that is over ten minutes old
+// Answers at once with what it has, refreshing in the background when that is over ten minutes old.
+// After a long sleep it waits for the new list instead.
 export function headlines() {
+  if (!answer && (answer = recall('news'))) checked = answer.at;
   if (answer && Date.now() - checked < EVERY) return Promise.resolve(answer);
   pending ??= refresh().finally(() => { pending = undefined; });
-  return answer ? Promise.resolve(answer) : pending;
+  return answer && Date.now() - checked < 3 * EVERY ? Promise.resolve(answer) : pending;
 }
 export const keepFresh = () => { headlines(); setInterval(headlines, 60000).unref(); };
