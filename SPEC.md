@@ -53,9 +53,14 @@ One large video on the left, with the world map and headlines on the right. Unde
 - Always show how old prices are, in the note at the bottom.
 - Free market data has limits on symbols, delay and requests. Check current limits before choosing a provider, and report anything the free tier cannot cover.
 
-## Login
+## Where it runs
 
-One user, no sign-up page. Use an established authentication library or the host's own access control, not hand-written password handling.
+Decided 28 December 2026: on Avaneesh's Mac, as an app. No login, because only this Mac can reach it.
+
+- `npm run app` builds "Situation Room" from `mac/` and puts it in Applications. Run it again after any change to the code.
+- The app starts its own server at `localhost:5180`, and stops it when the window closes.
+- Keys, watchlist and last good answers are in `~/Library/Application Support/Situation Room/`, so rebuilding does not touch them.
+- If it goes online later, a Cloudflare version is ready in `worker/` and `wrangler.jsonc`. It refuses everyone until Cloudflare Access is set up. GitHub Pages cannot run it: it has no server, so nowhere to keep keys or fetch news.
 
 ## Milestones
 
@@ -63,4 +68,4 @@ One user, no sign-up page. Use an established authentication library or the host
 2. Live video, after testing all nine channels for embedding.
 3. Live headlines, after the source list is approved.
 4. Live markets and weather.
-5. Login and deployment.
+5. The Mac app.

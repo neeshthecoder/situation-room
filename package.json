@@ -14,6 +14,7 @@
     "test": "node scripts/news.test.mjs && node scripts/markets.test.mjs && node scripts/stocks.test.mjs && node scripts/places.test.mjs",
     "check": "node scripts/behaviour.mjs",
     "check:online": "vite build && node scripts/worker.test.mjs",
+    "app": "node mac/build.mjs",
     "deploy": "vite build && wrangler deploy"
   },
   "devDependencies": {
