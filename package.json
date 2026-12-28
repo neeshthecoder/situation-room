@@ -12,7 +12,7 @@
     "video": "node scripts/video.mjs",
     "captions": "node scripts/captions.mjs",
     "feeds": "node scripts/feeds.mjs",
-    "test": "node scripts/news.test.mjs && node scripts/markets.test.mjs && node scripts/stocks.test.mjs && node scripts/places.test.mjs",
+    "test": "node scripts/news.test.mjs && node scripts/markets.test.mjs && node scripts/stocks.test.mjs && node scripts/places.test.mjs && node scripts/polymarket.test.mjs",
     "check": "node scripts/behaviour.mjs",
     "check:online": "vite build && node scripts/worker.test.mjs",
     "app": "node mac/build.mjs",

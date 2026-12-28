@@ -3,6 +3,7 @@
   import Player from './Player.svelte';
   import Weather from './Weather.svelte';
   import AddStock from './AddStock.svelte';
+  import Odds from './Odds.svelte';
   import MapSection from './MapSection.svelte';
   import { PAL, CH, SEC } from './design.js';
 
@@ -52,6 +53,8 @@
     checkNews();
     checkPrices();
     checkStocks();
+    checkOdds();
+    const oddsPoll = setInterval(checkOdds, 2 * 60000);
     const stocksPoll = setInterval(checkStocks, 30000);
     const pricesPoll = setInterval(checkPrices, 60000);
     const newsPoll = setInterval(checkNews, 2 * 60000);
@@ -64,6 +67,7 @@
       clearInterval(newsPoll);
       clearInterval(pricesPoll);
       clearInterval(stocksPoll);
+      clearInterval(oddsPoll);
       document.removeEventListener('visibilitychange', tick);
     };
   });
@@ -107,6 +111,16 @@
       pricesFailed = false;
     } catch { pricesFailed = true; }
   };
+  // Polymarket's questions, from /api/odds
+  let odds = $state({ list: [] }), oddsFailed = $state(false);
+  const checkOdds = async () => {
+    try {
+      const r = await fetch('/api/odds');
+      if (!r.ok) throw new Error(r.status);
+      odds = await r.json();
+      oddsFailed = false;
+    } catch { oddsFailed = true; }
+  };
   const and = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0];
   const stockTime = $derived(Math.max(0, ...[...market.rows, ...market.sectors].map(x => x.t || 0)));
   const note = $derived.by(() => {
@@ -117,8 +131,9 @@
       ...(stockTime ? [market.open ? `Watchlist and sectors: ${clock(stockTime)}.` : `Watchlist and sectors: ${new Date(stockTime).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'America/New_York' })} close.`] : []),
       ...[...days].sort((a, b) => b[0].localeCompare(a[0])).map(([d, l]) => { const t = and(l.map(x => x[0])); return `${t[0].toUpperCase() + t.slice(1)}: ${when(d)}.`; }),
       ...(prices.bitcoinAt ? [`Bitcoin: ${clock(prices.bitcoinAt)}, change over 24 hours.`] : []),
+      ...(odds.at ? [`Polymarket: ${clock(odds.at)}.`] : []),
       ...(pricesFailed || stocksFailed ? ['Prices could not be updated just now.'] : []),
-      'Sources: Finnhub, FRED, European Central Bank, Coinbase. Weather: Open-Meteo.com.'
+      'Sources: Finnhub, FRED, European Central Bank, Coinbase, Polymarket. Weather: Open-Meteo.com.'
     ].join(' ');
   });
   const known = $derived([...prices.us.slice(0, 4), ...prices.comm.slice(0, 2), ...prices.comm.slice(4)].filter(r => r[1] && !r[0].includes('yield')));
@@ -249,6 +264,8 @@
       </tbody>
     </table>
   </div>
+
+  <Odds {odds} failed={oddsFailed} />
 
   <div style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:22px">
     <div>
