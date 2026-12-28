@@ -42,13 +42,12 @@ export const H = {
 export const news = { at: 0, desks: Object.entries(H).map(([name, l]) => ({ name, items: l.map(a => ({ h: a[0], m: a[1], u: a[2] })) })) };
 
 // The tables in the reference
-const US = [['S&P 500','7,430.93',.71],['Nasdaq','25,187.15',.63],['Dow','50,539.15',.86],['Russell 2000','2,701.40',.47],['10-year yield','5.03%',null]];
-const ASIA = [['Nikkei 225','60,031.43',-.4],['Kospi','5,160.35',-1.6],['Hang Seng','22,462.31',-1],['Shanghai','3,554.36',-.1],['S&P 500 futures','',-.3]];
+const US = [['S&P 500','7,430.93',.71],['Nasdaq','25,187.15',.63],['Dow','50,539.15',.86],['10-year yield','5.03%',null]];
 const COMM = [['Brent crude','$88.24',.1],['US crude','$80.97',.1],['Yen per dollar','162.24',.2],['Dollars per euro','1.0684',-.1],['Bitcoin','$48,397',-1.76]];
 const WEEK = [{"d": "Mon", "t": "Goods trade, 2 and 5-year auctions"}, {"d": "Tue", "t": "Consumer confidence, home prices"}, {"d": "Wed", "t": "Minutes of the Fed’s December meeting"}, {"d": "Thu", "t": "Jobless claims, China factory survey"}, {"d": "Fri", "t": "US markets closed, chip export law begins"}];
-export const NOTE = 'US prices are the 24 December close. Asia, oil, currencies and bitcoin are from early Monday.';
-export const prices = { us: US, asia: ASIA, comm: COMM, week: WEEK, asOf: [], note: NOTE };
+export const NOTE = 'US prices are the 24 December close. Oil, currencies and bitcoin are from early Monday.';
+export const prices = { us: US, comm: COMM, week: WEEK, asOf: [], note: NOTE };
 
 const W = [['NVIDIA','141.83',1.02,.72],['Tesla','393.52',-.5,-.13],['Palantir','208.16',.33,.16],['AMD','481.10',-6.52,-1.34],['Apple','345.67',3.24,.95],['Microsoft','466.63',6.42,1.4],['Meta','736.89',6.67,.91],['Alphabet','292.91',3.49,1.21],['Amazon','274.21',.97,.35],['Broadcom','398.38',-1.27,-.32],['Strategy','65.90',4.49,7.31],['Coinbase','101.72',3.49,3.55],['JPMorgan Chase','311.50',2.51,.81],['Eli Lilly','1,349.81',20.58,1.55],['Walmart','124.71',1.36,1.1],['ExxonMobil','160.16',.98,.62],['Netflix','65.59',.84,1.3],['Oracle','120.04',2.22,1.88],['Visa','447.41',6.65,1.51]];
-const SEC = [['XLK', 0.45, -0.42, 16.39], ['XLF', 1.04, 2.17, 2.43], ['XLV', 0.96, 1.93, 17.24], ['XLY', 0.52, 1.14, -0.33], ['XLC', 1.21, 3.54, 0.26], ['XLI', 0.65, 2.22, 9.37], ['XLP', 0.72, -0.15, 14.59], ['XLE', 0.88, 3.38, 38.85], ['XLU', 0.78, 1.68, 2.34], ['XLRE', 1.19, 1.96, 11.95], ['XLB', 0.85, 1.57, 9.66]];
-export const stocks = { open: false, rows: W.map(w => ({ s: w[0], n: w[0], c: +w[1].replace(',', ''), d: w[2], dp: w[3], t: 0 })), sectors: SEC.map(([s, d, w, y]) => ({ s, t: 0, v: [d, w, 1.5, y] })) };
+const SEC = [['XLK', 0.45, -0.42, 3.53, 16.39], ['XLF', 1.04, 2.17, -1.35, 2.43], ['XLV', 0.96, 1.93, -0.99, 17.24], ['XLY', 0.52, 1.14, -1.06, -0.33], ['XLC', 1.21, 3.54, 8.03, 0.26], ['XLI', 0.65, 2.22, 1.62, 9.37], ['XLP', 0.72, -0.15, -2.41, 14.59], ['XLE', 0.88, 3.38, -0.23, 38.85], ['XLU', 0.78, 1.68, 0.3, 2.34], ['XLRE', 1.19, 1.96, 3.39, 11.95], ['XLB', 0.85, 1.57, -4.07, 9.66]];
+export const stocks = { open: false, rows: W.map(w => ({ s: w[0], n: w[0], c: +w[1].replace(',', ''), d: w[2], dp: w[3], t: 0 })), sectors: SEC.map(([s, d, w, m, y]) => ({ s, t: 0, v: [d, w, m, y] })) };

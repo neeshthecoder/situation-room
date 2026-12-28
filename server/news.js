@@ -2,8 +2,10 @@
 const FEEDS = {
   'Washington': [
     ['NPR', 'https://feeds.npr.org/1014/rss.xml'],
+    ['NPR', 'https://feeds.npr.org/1001/rss.xml'], // general news, so big stories show up sooner
     ['PBS NewsHour', 'https://www.pbs.org/newshour/feeds/rss/politics'],
     ['CBS News', 'https://www.cbsnews.com/latest/rss/politics'],
+    ['CBS News', 'https://www.cbsnews.com/latest/rss/main'],
     ['New York Times', 'https://rss.nytimes.com/services/xml/rss/nyt/Politics.xml'],
     ['Washington Post', 'https://feeds.washingtonpost.com/rss/politics']],
   'Middle East': [
@@ -39,7 +41,7 @@ const MAX_AGE = { AI: 96 * HOUR, Deals: 240 * HOUR }; // the rest: two days
 
 // Not news stories: opinion, bulletins, quizzes, investing tips, first-person features
 const SKIP = /\?$|: how |[a-z]\. [A-Z].*\.$|^\d+\/\d+\/\d{4}|^(why|what|how|who|where|when|inside|meet) |^(live|[\w ]+ (news|latest|live)): |^(opinion|watch|video|podcast|quiz|letters?|analysis: watch|the papers|in pictures|photos?)\b|\b(news bulletin|week in (politics|pictures)|cartoonists?|crossword|our portfolio|portfolio|cramer|stocks? to (buy|watch)|top picks|how to|newsletter|general staff: russia has lost)\b|(shares|market) close (up|down)/i;
-// Feeds called "politics" also carry foreign stories, so Washington needs a sign of US government
+// These feeds also carry foreign and local stories, so Washington needs a sign of US government
 const US = /\b(Trump|Vance|Congress\w*|Senat\w+|House|Republicans?|Democrat\w*|GOP|White House|Supreme Court|Pentagon|Justice Department|State Department|Treasury|Homeland|FBI|CIA|ICE|DOJ|EPA|FDA|CDC|Fed|federal|Lawmakers?|Capitol|administration|cabinet|governors?|Medicaid|Medicare|midterms?|shutdown|tariffs?|Bessent|Rubio|Hegseth|Leavitt|U\.?S\.?|America\w*)\b/;
 const AI = /\b(AI|A\.I\.|artificial intelligence|Nvidia|OpenAI|Anthropic|DeepMind|xAI|Mistral|TSMC|AMD|SK Hynix|Super Micro|chatbots?|chips?|chipmakers?|data cent(er|re)s?|semiconductors?|Megaspeed)\b/i;
 const MODEL_RELEASE = /\b(launch(es|ed)?|releas(es|ed)|unveil(s|ed)|introduc(es|ed)|debuts?|rolls? out)\b.*\b(model|GPT|Gemini|Claude|Llama|Grok|app|feature|assistant)\b/i;

@@ -12,5 +12,5 @@ assert.deepEqual(w('2027-01-03T15:00:00Z')[3], 'Trade balance'); // so does Sund
 assert.equal(week(undefined, new Date('2026-12-28T07:00:00Z'))[0].t, 'unavailable');
 console.warn = () => {}; globalThis.fetch = async () => { throw new Error('offline'); };
 const m = await markets();
-assert.ok([...m.us, ...m.asia, ...m.comm].every(r => r[1] === '' && r[3] === 'unavailable'));
+assert.ok([...m.us, ...m.comm].every(r => r[1] === '' && r[3] === 'unavailable'));
 console.log('all market rules passed');

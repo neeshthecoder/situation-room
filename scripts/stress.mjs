@@ -3,7 +3,6 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { news, prices, stocks } from './design-news.js';
-import { use } from './mode.js';
 
 mkdirSync('.compare', { recursive: true });
 const url = process.argv[2] || 'http://localhost:5173/';
@@ -11,7 +10,6 @@ const long = 'Lawmakers from both parties warn against military action as talks 
 const fill = h => ({ at: 0, desks: news.desks.map(d => ({ ...d, items: d.items.map(s => ({ ...s, h })) })) });
 const cases = { normal: news, long: fill(long), unbroken: fill('Donaudampfschifffahrt'.repeat(8)) };
 const browser = await chromium.launch({ channel: 'chrome' });
-const mode = process.env.MODE || 'map';
 const jobs = Object.keys(cases).flatMap(name => [1920, 1440, 1200, 1024, 768, 390, 320].map(width => ({ name, width }))), seen = {};
 await Promise.all([1, 2, 3, 4].map(async () => {
   for (let j; (j = jobs.shift());) {
@@ -20,24 +18,23 @@ await Promise.all([1, 2, 3, 4].map(async () => {
     await page.route('**/api/markets', r => r.fulfill({ json: prices }));
     await page.route('**/api/news', r => r.fulfill({ json: cases[j.name] }));
     await page.route('**/api/live', r => r.fulfill({ json: {} }));
-    await use(page, mode);
     await page.goto(url);
     await page.waitForSelector('section[aria-label=Headlines] a');
     await page.evaluate(() => document.fonts.ready);
     seen[j.name + j.width] = await page.evaluate(() => ({
       sideways: document.documentElement.scrollWidth - innerWidth,
       wall: Math.round(document.querySelector('section[aria-label="Live channels"]').getBoundingClientRect().height),
-      spill: [...document.querySelectorAll('section[aria-label="Live channels"] article, .wall > *, section[aria-label=Headlines] a')].filter(e => e.scrollWidth > e.clientWidth + 1).length
+      spill: [...document.querySelectorAll('section[aria-label="Live channels"] article, section[aria-label=Headlines] a')].filter(e => e.scrollWidth > e.clientWidth + 1).length
     }));
-    if (j.name === 'long') await page.screenshot({ path: `.compare/long-${mode}-${j.width}.png`, fullPage: true });
+    if (j.name === 'long') await page.screenshot({ path: `.compare/long-${j.width}.png`, fullPage: true });
     await page.close();
   }
 }));
 await browser.close();
 for (const w of [1920, 1440, 1200, 1024, 768, 390, 320]) {
   const [n, l, u] = ['normal', 'long', 'unbroken'].map(k => seen[k + w]);
-  const ok = [n, l, u].every(s => s.sideways <= n.sideways && !s.spill) && (w <= (mode === 'map' ? 1179 : 760) || (n.wall === l.wall && n.wall === u.wall));
+  const ok = [n, l, u].every(s => s.sideways <= n.sideways && !s.spill) && (w <= 1179 || (n.wall === l.wall && n.wall === u.wall));
   if (!ok) process.exitCode = 1;
   if (n.sideways > 0) console.log(`${w} note: ${n.sideways} px too wide even with normal text`);
-  console.log(mode, w, ok ? 'holds' : 'BREAKS', JSON.stringify({ n, l, u }));
+  console.log(w, ok ? 'holds' : 'BREAKS', JSON.stringify({ n, l, u }));
 }

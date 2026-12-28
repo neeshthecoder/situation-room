@@ -10,7 +10,6 @@ body{margin:0}
 a{color:inherit;text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:3px}
 button,select{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #4DA3FF;outline-offset:-3px}
-.main{grid-column:span 2;grid-row:span 2}
 @keyframes tick{to{transform:translateX(-50%)}}
 .track{animation:tick 110s linear infinite}
 .tape:hover .track,.tape:focus-within .track{animation-play-state:paused}
@@ -19,6 +18,15 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #4DA
 .wl td:first-child,.wl th:first-child,.mk th:first-child{text-align:left}
 @media(prefers-reduced-motion:reduce){.track{animation:none}.tape{overflow-x:auto!important}}
 @media(max-width:760px){.wall{grid-template-columns:repeat(2,minmax(0,1fr))!important}.cap{font-size:20px!important}.map{height:760px!important}.sec{font-size:13px!important}}
+input::placeholder{color:inherit;opacity:1}
+/* Top section: a large video on the left, the map and headlines on the right */
+.split{grid-template-columns:minmax(0,780fr) minmax(0,656fr)}
+.tag{font-size:clamp(11px,.9vw,13px)}
+@media(max-width:1179px){.split{grid-template-columns:minmax(0,1fr)}.tag{font-size:13px}}
+@media(max-width:760px){.map-area{min-width:700px}}
+/* The top bar stays in view; on phones only the ticker and button do */
+.top{position:sticky;top:0;z-index:10}
+@media(max-width:760px){.top{top:-90px}}
 </style>
 </head>
 <body>
@@ -26,7 +34,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #4DA
 <template id="page">
 <div style="background:{{c.bg}};color:{{c.ink}};font-family:'Schibsted Grotesk',Helvetica,sans-serif;font-size:14px;line-height:1.32;font-variant-numeric:tabular-nums">
 
-<header style="display:flex;flex-wrap:wrap;gap:0 26px;align-items:center;padding:0 0 0 24px;background:{{c.head}}">
+<header class="top" style="display:flex;flex-wrap:wrap;gap:0 26px;align-items:center;padding:0 0 0 24px;background:{{c.head}}">
   <h1 style="margin:0;font-size:20px;font-weight:700;padding:12px 0">{{greeting}}</h1>
   <span style="font-size:15px">{{today}}</span>
   <span style="font-size:15px">Ashburn 38°, rain</span>
@@ -38,23 +46,37 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #4DA
   <button onClick="{{play}}" style="align-self:stretch;min-height:50px;padding:0 24px;border:0;background:{{c.btn}};color:{{c.btnInk}};font-size:15px;font-weight:700">{{playLabel}}</button>
 </header>
 
-<section aria-label="Live channels" class="wall" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:{{c.head}}">
-  <article class="main" style="display:flex;flex-direction:column;background:{{c.cap}};color:{{c.capInk}}">
+<section aria-label="Live channels" class="split" style="display:grid;gap:4px;background:#000000">
+  <div class="screen" style="min-width:0;display:flex;flex-direction:column;background:{{c.cap}};color:{{c.capInk}}">
     <img src="{{main.img}}" alt="Illustrated stand-in for the live stream" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover">
-    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 24px 14px">
-      <div style="display:flex;gap:18px;align-items:baseline"><b style="font-size:16px">{{main.name}}</b><span>{{main.city}} {{main.time}}</span><span style="flex:1"></span><a href="{{main.url}}" target="_blank" rel="noopener" style="font-weight:700">Open on YouTube</a></div>
-      <h2 class="cap" style="margin:0;font-size:27px;line-height:1.12;font-weight:700;letter-spacing:-0.012em;text-wrap:balance"><a href="{{main.u}}" target="_blank" rel="noopener">{{main.h}}</a></h2>
+    <div style="flex:1;display:flex;gap:18px;align-items:center;padding:11px 24px 12px"><b style="font-size:16px">{{main.name}}</b><span>{{main.city}} {{main.time}}</span><span style="flex:1"></span><button style="padding:0;border:0;background:none;text-align:left;font-weight:700">Turn sound on</button></div>
+  </div>
+  <div style="min-width:0;display:flex;flex-direction:column;gap:4px">
+    <div style="overflow-x:auto;background:#0D0D0D">
+      <div class="map-area" style="position:relative;overflow:hidden;aspect-ratio:840/414">
+        <!-- The drawing is 25% taller than its scale across, so it is flattened to fit -->
+        <img src="assets/world.svg" alt="World map" style="position:absolute;left:0;top:0;width:100%;height:125%;transform:scaleY(.8);transform-origin:top">
+        <svg viewBox="0 0 840 414" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%" fill="none">
+          <path d="M560 200L538 158" stroke="{{ln.aje}}" stroke-width="1.5"></path><path d="M122 148L162 112" stroke="{{ln.nbc}}" stroke-width="1.5"></path><path d="M122 250L162 112" stroke="{{ln.bbg}}" stroke-width="1.5"></path><path d="M328 74L384 79" stroke="{{ln.bbc}}" stroke-width="1.5"></path><path d="M328 114L384 79" stroke="{{ln.sky}}" stroke-width="1.5"></path><path d="M328 208L391 87" stroke="{{ln.f24}}" stroke-width="1.5"></path><path d="M400 214L398 97" stroke="{{ln.eur}}" stroke-width="1.5"></path><path d="M566 56L424 76" stroke="{{ln.dw}}" stroke-width="1.5"></path><path d="M716 230L695 230" stroke="{{ln.cna}}" stroke-width="1.5"></path>
+          <circle cx="538" cy="158" r="3.5" fill="#FFFFFF"></circle><circle cx="162" cy="112" r="3.5" fill="#FFFFFF"></circle><circle cx="384" cy="79" r="3.5" fill="#FFFFFF"></circle><circle cx="391" cy="87" r="3.5" fill="#FFFFFF"></circle><circle cx="398" cy="97" r="3.5" fill="#FFFFFF"></circle><circle cx="424" cy="76" r="3.5" fill="#FFFFFF"></circle><circle cx="695" cy="230" r="3.5" fill="#FFFFFF"></circle>
+        </svg>
+        <template data-for="tiles" data-as="t">
+          <button onClick="{{t.pick}}" aria-label="{{t.aria}}" aria-pressed="{{t.on}}" style="position:absolute;left:{{t.x}};top:{{t.y}};width:13.57%;padding:0;border:2px solid {{t.edge}};box-sizing:border-box;background:{{t.bg}};color:#FFFFFF;text-align:left">
+            <img src="{{t.img}}" alt="" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover">
+            <b class="tag" style="display:block;padding:3px 5px 4px;line-height:1.2;white-space:nowrap">{{t.short}}</b>
+          </button>
+        </template>
+        <template data-for="dots" data-as="d">
+          <button onClick="{{d.pick}}" class="dot" title="{{d.h}}" aria-label="{{d.h}}" aria-pressed="{{d.on}}" style="position:absolute;left:{{d.x}};top:{{d.y}};width:22px;height:22px;margin:-11px 0 0 -11px;padding:0;border:0;background:none;display:grid;place-items:center;z-index:{{d.z}}"><span style="display:block;box-sizing:border-box;width:{{d.size}};height:{{d.size}};border-radius:50%;border:{{d.ring}};background:{{d.fill}}"></span></button>
+        </template>
+        <div style="position:absolute;left:14px;bottom:10px;display:flex;align-items:center;gap:8px"><span style="width:11px;height:11px;border-radius:50%;background:#FFD23F"></span>Today’s stories</div>
+      </div>
     </div>
-  </article>
-  <template data-for="tiles" data-as="t">
-    <div style="display:flex;flex-direction:column;background:{{c.panel}};min-width:0">
-      <button onClick="{{t.pick}}" aria-label="{{t.aria}}" style="display:block;padding:0;border:0;background:none;text-align:left">
-        <img src="{{t.img}}" alt="" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover">
-        <span style="display:flex;justify-content:space-between;gap:8px;padding:8px 14px 0"><b>{{t.name}}</b><span>{{t.city}} {{t.time}}</span></span>
-      </button>
-      <a href="{{t.u}}" target="_blank" rel="noopener" style="box-sizing:border-box;padding:2px 14px 10px;min-height:49px;color:{{c.soft}}">{{t.h}}</a>
-    </div>
-  </template>
+    <article style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:12px 24px 14px;background:{{c.cap}};color:{{c.capInk}}">
+      <h2 style="margin:0;font-size:25px;line-height:1.12;font-weight:700;letter-spacing:-0.012em"><a href="{{main.u}}" title="{{main.h}}" target="_blank" rel="noopener"><span class="fit two">{{main.h}}</span></a></h2>
+      <template data-for="more" data-as="m"><a href="{{m.u}}" title="{{m.h}}" target="_blank" rel="noopener" style="font-size:15px;color:{{c.soft}}"><span class="fit one">{{m.h}}</span></a></template>
+    </article>
+  </div>
 </section>
 
 <section aria-label="Headlines" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:26px 24px;padding:22px 24px 34px">
@@ -72,10 +94,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #4DA
   <div style="flex:1 1 400px;min-width:0">
     <div style="display:flex;align-items:center;justify-content:space-between;min-height:40px;margin-bottom:6px">
       <h2 style="margin:0;font-size:22px;font-weight:700">My watchlist</h2>
-      <select aria-label="Add a stock" onChange="{{add}}" value="" style="min-height:36px;width:132px;padding:0 10px;border:1px solid {{c.soft}};background:{{c.head}};border-radius:0">
-        <option value="">Add stock</option>
-        <template data-for="addable" data-as="a"><option value="{{a.v}}" disabled="{{a.off}}">{{a.t}}</option></template>
-      </select>
+      <input aria-label="Add a stock" placeholder="Add stock" style="box-sizing:border-box;min-height:36px;width:132px;padding:0 10px;border:1px solid {{c.soft}};background:{{c.head}};color:{{c.ink}};border-radius:0;font:inherit">
     </div>
     <table class="wl" style="font-size:15px">
       <thead><tr>
@@ -116,12 +135,6 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #4DA
 
   <div style="flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:24px 32px;font-size:15px">
     <div>
-      <h2 style="margin:0 0 6px;font-size:19px;font-weight:700">Asia, trading now</h2>
-      <table class="mk"><tbody>
-        <template data-for="asia" data-as="r"><tr><th scope="row" style="width:48%;padding:4px 0;border-top:1px solid {{c.line}}">{{r.n}}</th><td style="width:30%;border-top:1px solid {{c.line}}">{{r.v}}</td><td style="width:22%;border-top:1px solid {{c.line}};color:{{r.c}}">{{r.p}}</td></tr></template>
-      </tbody></table>
-    </div>
-    <div>
       <h2 style="margin:0 0 6px;font-size:19px;font-weight:700">Oil, currencies, crypto</h2>
       <table class="mk"><tbody>
         <template data-for="comm" data-as="r"><tr><th scope="row" style="width:48%;padding:4px 0;border-top:1px solid {{c.line}}">{{r.n}}</th><td style="width:30%;border-top:1px solid {{c.line}}">{{r.v}}</td><td style="width:22%;border-top:1px solid {{c.line}};color:{{r.c}}">{{r.p}}</td></tr></template>
@@ -144,7 +157,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #4DA
       </div>
     </div>
   </div>
-  <p style="flex:1 1 100%;margin:0;font-size:13px;color:{{c.soft}}">US prices are the 24 December close. Asia, oil, currencies and bitcoin are from early Monday.</p>
+  <p style="flex:1 1 100%;margin:0;font-size:13px;color:{{c.soft}}">US prices are the 24 December close. Oil, currencies and bitcoin are from early Monday.</p>
 </section>
 </div>
 </template>
@@ -201,22 +214,25 @@ const CH = [
  ['dw','DW News','Berlin','Europe/Berlin','kyiv','@dwnews','Europe',0],
  ['bbc','BBC News','London','Europe/London','desk2','@BBCNews','Europe',2],
  ['bbg','Bloomberg','New York','America/New_York','markets','@markets','Deals',0],
- ['f24','France 24','Paris','Europe/Paris','street','@FRANCE24English','Middle East',1],
+ ['f24','France 24','Paris','Europe/Paris','street','@France24_en','Middle East',1],
  ['sky','Sky News','London','Europe/London','strait','@SkyNews','Middle East',4],
  ['eur','Euronews','Lyon','Europe/Paris','hemicycle','@euronews','Europe',3],
- ['twp','TaiwanPlus','Taipei','Asia/Taipei','taipei','@TaiwanPlusNews','Asia',0]
-].map(c => ({ id: c[0], name: c[1], city: c[2], zone: c[3], img: 'assets/' + c[4] + '.svg', url: 'https://www.youtube.com/' + c[5] + '/live', h: H[c[6]][c[7]][0], u: H[c[6]][c[7]][2] }));
+ ['cna','CNA','Singapore','Asia/Singapore','taipei','@channelnewsasia','Asia',0]
+].map(c => ({ id: c[0], name: c[1], city: c[2], zone: c[3], img: 'assets/' + c[4] + '.svg', url: 'https://www.youtube.com/' + c[5] + '/live', desk: c[6], h: H[c[6]][c[7]][0], u: H[c[6]][c[7]][2] }));
 const W = [['NVIDIA','141.83',1.02,.72],['Tesla','393.52',-.5,-.13],['Palantir','208.16',.33,.16],['AMD','481.10',-6.52,-1.34],['Apple','345.67',3.24,.95],['Microsoft','466.63',6.42,1.4],['Meta','736.89',6.67,.91],['Alphabet','292.91',3.49,1.21],['Amazon','274.21',.97,.35],['Broadcom','398.38',-1.27,-.32],['Strategy','65.90',4.49,7.31],['Coinbase','101.72',3.49,3.55],['JPMorgan Chase','311.50',2.51,.81],['Eli Lilly','1,349.81',20.58,1.55],['Walmart','124.71',1.36,1.1],['ExxonMobil','160.16',.98,.62],['Netflix','65.59',.84,1.3],['Oracle','120.04',2.22,1.88],['Visa','447.41',6.65,1.51]];
-const US = [['S&P 500','7,430.93',.71],['Nasdaq','25,187.15',.63],['Dow','50,539.15',.86],['Russell 2000','2,701.40',.47],['10-year yield','5.03%',null]];
-const ASIA = [['Nikkei 225','60,031.43',-.4],['Kospi','5,160.35',-1.6],['Hang Seng','22,462.31',-1],['Shanghai','3,554.36',-.1],['S&P 500 futures','',-.3]];
+const US = [['S&P 500','7,430.93',.71],['Nasdaq','25,187.15',.63],['Dow','50,539.15',.86],['10-year yield','5.03%',null]];
 const COMM = [['Brent crude','$88.24',.1],['US crude','$80.97',.1],['Yen per dollar','162.24',.2],['Dollars per euro','1.0684',-.1],['Bitcoin','$48,397',-1.76]];
-// name, x, y, w, h, day, week, year, type size
-const SEC = [['Technology',0,0,35.7,100,.45,-.42,16.39,24],['Financials',35.7,0,22.9,54.2,1.04,2.17,2.43,20],['Health care',35.7,54.2,22.9,45.8,.96,1.93,17.24,20],['Consumer discretionary',58.6,0,21.4,46.3,.52,1.14,-.33,17],['Communication services',80,0,20,46.3,1.21,3.54,.26,17],['Industrials',58.6,46.3,24.1,32.4,.65,2.22,9.37,18],['Consumer staples',58.6,78.7,24.1,21.3,.72,-.15,14.59,17],['Energy',82.7,46.3,17.3,20.7,.88,3.38,38.85,18],['Utilities',82.7,67,9.1,20,.78,1.68,2.34,14],['Real estate',91.8,67,8.2,20,1.19,1.96,11.95,14],['Materials',82.7,87,17.3,13,.85,1.57,9.66,16]];
+// name, x, y, w, h, day, week, month, year, type size
+const SEC = [['Technology', 0, 0, 35.7, 100, 0.45, -0.42, 3.53, 16.39, 24], ['Financials', 35.7, 0, 22.9, 54.2, 1.04, 2.17, -1.35, 2.43, 20], ['Health care', 35.7, 54.2, 22.9, 45.8, 0.96, 1.93, -0.99, 17.24, 20], ['Consumer discretionary', 58.6, 0, 21.4, 46.3, 0.52, 1.14, -1.06, -0.33, 17], ['Communication services', 80, 0, 20, 46.3, 1.21, 3.54, 8.03, 0.26, 17], ['Industrials', 58.6, 46.3, 24.1, 32.4, 0.65, 2.22, 1.62, 9.37, 18], ['Consumer staples', 58.6, 78.7, 24.1, 21.3, 0.72, -0.15, -2.41, 14.59, 17], ['Energy', 82.7, 46.3, 17.3, 20.7, 0.88, 3.38, -0.23, 38.85, 18], ['Utilities', 82.7, 67, 9.1, 20, 0.78, 1.68, 0.3, 2.34, 14], ['Real estate', 91.8, 67, 8.2, 20, 1.19, 1.96, 3.39, 11.95, 14], ['Materials', 82.7, 87, 17.3, 13, 0.85, 1.57, -4.07, 9.66, 16]];
 const clock = (t, zone) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone }).toLowerCase();
 const pct = v => v === null ? 'flat' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2).replace(/0$/, '') + '%';
 const pct2 = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2) + '%';
+// story dots: desk, story number, channel that opens, x and y on the 840 by 517.5 map
+const DOTS = [["Middle East",0,"aje",501.6,169.5],["Europe",0,"dw",503.1,103.2],["Washington",1,"nbc",147,168.6],["Europe",1,"dw",480,69.6],["Asia",1,"cna",742.8,163.2],["Middle East",2,"aje",546,136.5],["Europe",2,"dw",446.4,101.4],["Washington",3,"cna",699,132],["Middle East",3,"aje",516,193.2],["Europe",3,"dw",462,46.5],["Asia",3,"cna",714,132],["Washington",4,"nbc",132.56,168.94],["Middle East",4,"aje",552.9,154.2],["Europe",4,"dw",496.8,66.6],["Asia",4,"cna",799.5,124.5]];
+const POS = {"aje": [560, 200], "nbc": [8, 148], "bbg": [8, 250], "bbc": [214, 6], "sky": [214, 107], "f24": [214, 208], "eur": [372, 214], "dw": [566, 6], "cna": [716, 206]};
+const SHORT = { aje: 'Al Jazeera', nbc: 'NBC News', dw: 'DW News' };
 class Component extends DCLogic {
-  state = { order: CH.map(c => c.id), i: -1, span: 0, gone: [], sort: '', now: Date.now() };
+  state = { order: CH.map(c => c.id), i: -1, story: null, span: 0, gone: [], sort: '', now: Date.now() };
   componentDidMount() { this.clock = setInterval(() => { const n = Date.now(); if (Math.floor(n / 60000) !== Math.floor(this.state.now / 60000)) this.setState({ now: n }); }, 1000); }
   componentWillUnmount() { this.stop(); clearInterval(this.clock); }
   stop() { this.run = (this.run || 0) + 1; clearTimeout(this.t); try { window.speechSynthesis.cancel(); } catch (e) {} }
@@ -230,22 +246,25 @@ class Component extends DCLogic {
     this.t = setTimeout(() => { if (!spoke) next(); }, 4000);
   }
   renderVals() {
-    const { order, i, span, gone, sort } = this.state, c = PAL.Black, by = id => { const x = CH.find(y => y.id === id); return { ...x, time: clock(this.state.now, x.zone) }; };
+    const { order, story, i, span, gone, sort } = this.state, c = PAL.Black, by = id => { const x = CH.find(y => y.id === id); return { ...x, time: clock(this.state.now, x.zone) }; };
     const now = new Date(this.state.now), hr = now.getHours();
     const col = v => v === null || v === 0 ? c.soft : v > 0 ? c.up : c.down;
-    const max = [2, 4, 20][span], G = [22, 116, 68], R = [176, 52, 44];
+    const max = [2, 4, 8, 20][span], G = [22, 116, 68], R = [176, 52, 44];
     const heat = v => { const t = Math.min(1, Math.abs(v) / max), z = v < 0 ? R : G; return 'rgb(' + c.mid.map((m, k) => Math.round(m + (z[k] - m) * Math.sqrt(t))).join(',') + ')'; };
     const mk = l => l.map(r => ({ n: r[0], v: r[1], p: pct(r[2]), c: col(r[2]) }));
     let rows = W.filter(w => !gone.includes(w[0]));
     if (sort === 'n') rows = rows.slice().sort((a, b) => a[0].localeCompare(b[0]));
     if (sort === 'p') rows = rows.slice().sort((a, b) => b[3] - a[3]);
-    const tape = mk([...US.slice(0, 4), ...ASIA.slice(0, 4), ...COMM.slice(0, 2), COMM[4]]).concat(W.map(w => ({ n: w[0], v: w[1], p: pct2(w[3]), c: col(w[3]) })));
+    const tape = mk([...US.slice(0, 3), ...COMM.slice(0, 2), COMM[4]]).concat(W.map(w => ({ n: w[0], v: w[1], p: pct2(w[3]), c: col(w[3]) })));
     return {
-      c, main: by(order[0]),
+      c, main: { ...by(order[0]), ...(story ? { h: story[0], u: story[2] } : {}) },
       greeting: 'Good ' + (hr >= 5 && hr < 12 ? 'morning' : hr >= 12 && hr < 17 ? 'afternoon' : hr >= 17 && hr < 21 ? 'evening' : 'night') + ', Avaneesh',
       today: now.toLocaleDateString('en-US', { weekday: 'long' }) + ' ' + now.getDate() + ' ' + now.toLocaleDateString('en-US', { month: 'long' }) + ', ' + clock(this.state.now),
       tape: tape.map(t => ({ ...t, dup: 'false' })).concat(tape.map(t => ({ ...t, dup: 'true' }))),
-      tiles: order.slice(1).map((id, k) => ({ ...by(id), aria: 'Bring ' + by(id).name + ' to the main screen', pick: () => { const o = order.slice(); o[k + 1] = order[0]; o[0] = id; this.setState({ order: o }); } })),
+      tiles: CH.map(x => { const on = x.id === order[0]; return { ...x, on, short: SHORT[x.id] || x.name, x: POS[x.id][0] / 8.4 + '%', y: POS[x.id][1] / 4.14 + '%', edge: on ? '#E5372C' : '#0D0D0D', bg: on ? '#C8281E' : '#1C1C1C', aria: 'Show ' + x.name, pick: () => this.setState({ order: [x.id], story: null }) }; }),
+      dots: DOTS.map(([desk, n, ch, x, y]) => { const a = H[desk][n], on = a === story || (i >= 0 && FLAT[i].u === a[2]); return { h: a[0], on, x: x / 8.4 + '%', y: y / 4.14 + '%', z: on ? 4 : 3, size: on ? '18px' : '11px', ring: on ? '3px solid #FFFFFF' : '0', fill: on ? '#E5372C' : '#FFD23F', pick: () => this.setState({ story: a, order: [ch] }) }; }),
+      ln: Object.fromEntries(CH.map(x => [x.id, x.id === order[0] ? '#FF5A4E' : '#8A8A8A'])),
+      more: H[story ? Object.keys(H).find(k => H[k].includes(story)) : by(order[0]).desk].filter(a => a[2] !== (story ? story[2] : by(order[0]).u)).slice(0, 2).map(a => ({ h: a[0], u: a[2] })),
       desks: Object.keys(H).map(name => ({ name, items: FLAT.map((s, k) => ({ ...s, bg: k === i ? c.btn : 'transparent', fg: k === i ? c.btnInk : c.ink, sc: k === i ? c.btnInk : c.soft })).filter(s => s.desk === name) })),
       playLabel: i >= 0 ? 'Stop reading' : 'Read the headlines',
       play: () => { const on = i >= 0; this.stop(); if (on) this.setState({ i: -1 }); else this.say(0); },
@@ -254,9 +273,9 @@ class Component extends DCLogic {
       add: e => { const v = e.target.value; if (v) this.setState({ gone: gone.filter(g => g !== v) }); },
       sortN: () => this.setState({ sort: sort === 'n' ? '' : 'n' }), sortP: () => this.setState({ sort: sort === 'p' ? '' : 'p' }),
       lo: '−' + max + '%', hi: '+' + max + '%', key: [-1, -.35, 0, .35, 1].map(k => ({ c: heat(k * max) })),
-      spans: ['Day', 'Week', 'Year'].map((t, k) => ({ t, on: k === span, bg: k === span ? c.btn : 'transparent', fg: k === span ? c.btnInk : c.ink, pick: () => this.setState({ span: k }) })),
-      sectors: SEC.map(s => ({ n: s[0], x: s[1] + '%', y: s[2] + '%', w: s[3] + '%', h: s[4] + '%', f: s[8] + 'px', p: pct2(s[5 + span]), bg: heat(s[5 + span]) })),
-      asia: mk(ASIA), comm: mk(COMM), us: mk(US)
+      spans: ['Day', 'Week', 'Month', 'Year'].map((t, k) => ({ t, on: k === span, bg: k === span ? c.btn : 'transparent', fg: k === span ? c.btnInk : c.ink, pick: () => this.setState({ span: k }) })),
+      sectors: SEC.map(s => ({ n: s[0], x: s[1] + '%', y: s[2] + '%', w: s[3] + '%', h: s[4] + '%', f: s[9] + 'px', p: pct2(s[5 + span]), bg: heat(s[5 + span]) })),
+      comm: mk(COMM), us: mk(US)
     };
   }
 }

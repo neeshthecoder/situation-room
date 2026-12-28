@@ -5,6 +5,7 @@ A private, single-user web app for Avaneesh: live news channels, headlines by de
 ## The design is fixed
 
 - `design/reference.html` is the source of truth. It runs from a double-click and every control works. Read its markup, CSS and `PAL.Black` colours directly; never estimate a value from a screenshot.
+- The top section was redesigned on 28 December 2026: a large video on the left, a world map on the right. The reference shows the current version.
 - `design/desktop-1440.png` and `design/phone-390.png` show the expected result.
 - Port the markup and inline values as they are. Do not add a component library's look, rounded corners, shadows, gradients, icons, badges, all-caps labels, a monospace face or entrance animations.
 - Do not add sections, labels or features that are not in the reference or `SPEC.md`. If something seems missing, ask.

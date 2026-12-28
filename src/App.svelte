@@ -4,7 +4,7 @@
   import Weather from './Weather.svelte';
   import AddStock from './AddStock.svelte';
   import MapSection from './MapSection.svelte';
-  import { PAL, CH, SEC, VIDEO } from './design.js';
+  import { PAL, CH, SEC } from './design.js';
 
   const c = PAL.Black;
 
@@ -31,6 +31,7 @@
   let i = $state(-1); // headline being read, -1 when silent
   let span = $state(0);
   let sort = $state('');
+  let barHeight = $state(160);
   let now = $state(Date.now());
 
   // Formatting
@@ -79,7 +80,7 @@
     return d.toLocaleDateString('en-US', { weekday: 'long' }) + ' ' + d.getDate() + ' ' + d.toLocaleDateString('en-US', { month: 'long' }) + ', ' + clock(now);
   });
   // Indexes, oil, currencies, bitcoin and the calendar, from /api/markets
-  let prices = $state({ us: [], asia: [], comm: [], week: [], asOf: [] });
+  let prices = $state({ us: [], comm: [], week: [], asOf: [] });
   let market = $state({ open: false, rows: [], sectors: [] }); // from /api/stocks
   let pricesFailed = $state(false), stocksFailed = $state(false);
   const money = v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: v < 1 ? 4 : 2 });
@@ -124,11 +125,11 @@
       'Sources: Finnhub, FRED, European Central Bank, Coinbase. Weather: Open-Meteo.com.'
     ].join(' ');
   });
-  const known = $derived([...prices.us.slice(0, 4), ...prices.asia.slice(0, 4), ...prices.comm.slice(0, 2), ...prices.comm.slice(4)].filter(r => r[1] && !r[0].includes('yield')));
+  const known = $derived([...prices.us.slice(0, 4), ...prices.comm.slice(0, 2), ...prices.comm.slice(4)].filter(r => r[1] && !r[0].includes('yield')));
   const quotes = $derived(mk(known).concat(market.rows.filter(w => w.c).map(w => ({ n: w.n, v: money(w.c), p: pct2(w.dp), c: col(w.dp) }))));
   const tape = $derived([...quotes.map(t => ({ ...t, dup: 'false' })), ...quotes.map(t => ({ ...t, dup: 'true' }))]);
 
-  // Video wall
+  // Live channels
   let live = $state({}); // which stream each channel is showing, from /api/live
   let blocked = $state([]); // streams YouTube refused to play here
   let sound = $state(false);
@@ -158,11 +159,6 @@
   const ended = () => setTimeout(checkLive, Math.max(0, asked + 30000 - Date.now()));
   const smaller = e => { const s = e.target.src; if (s.includes('maxresdefault')) e.target.src = s.replace('maxresdefault', 'hqdefault'); };
   const main = $derived(by(order[0]));
-  const tiles = $derived(order.slice(1).map(id => ({
-    ...by(id),
-    aria: 'Bring ' + by(id).name + ' to the main screen',
-    pick: () => show(id)
-  })));
   // Swaps a channel with the one on the large screen
   function show(id) { const o = order.slice(); o[o.indexOf(id)] = order[0]; o[0] = id; order = o; remember('channel', id); }
   const turnSound = () => { sound = !sound; remember('sound', sound ? 'on' : 'off'); };
@@ -218,7 +214,7 @@
   const sectors = $derived(SEC.map(s => { const v = market.sectors.find(x => x.s === s[6])?.v[span] ?? null; return { n: s[0], x: s[1] + '%', y: s[2] + '%', w: s[3] + '%', h: s[4] + '%', f: s[5] + 'px', p: v !== null ? pct2(v) : market.sectors.length || stocksFailed ? 'unavailable' : '', bg: heat(v) }; }));
 
   // Tables
-  const asia = $derived(mk(prices.asia)), comm = $derived(mk(prices.comm)), us = $derived(mk(prices.us));
+  const comm = $derived(mk(prices.comm)), us = $derived(mk(prices.us));
 </script>
 
 {#snippet dark(x)}
@@ -229,7 +225,7 @@
 
 <div style="background:{c.bg};color:{c.ink};font-family:'Schibsted Grotesk',Helvetica,sans-serif;font-size:14px;line-height:1.32;font-variant-numeric:tabular-nums">
 
-<header class="top" style="display:flex;flex-wrap:wrap;gap:0 26px;align-items:center;padding:0 0 0 24px;background:{c.head}">
+<header class="top" bind:offsetHeight={barHeight} style="--bar:{barHeight}px;display:flex;flex-wrap:wrap;gap:0 26px;align-items:center;padding:0 0 0 24px;background:{c.head}">
   <h1 style="margin:0;font-size:20px;font-weight:700;padding:12px 0">{greeting}</h1>
   <span style="font-size:15px">{today}</span>
   <Weather />
@@ -241,37 +237,7 @@
   <button onclick={play} style="align-self:stretch;min-height:50px;padding:0 24px;border:0;background:{c.btn};color:{c.btnInk};font-size:15px;font-weight:700">{playLabel}</button>
 </header>
 
-{#if VIDEO === 'map'}
 <MapSection channels={CH.map(x => by(x.id))} {main} {news} reading={flat[i]?.u} {sound} onsound={turnSound} onpick={show} onend={ended} onblocked={v => { blocked = [...blocked, v]; }} {smaller} {dark} />
-{:else}
-<section aria-label="Live channels" class="wall" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:{c.head}">
-  <article class="main" style="display:flex;flex-direction:column;background:{c.cap};color:{c.capInk}">
-    {#if main.video}
-      <Player video={main.video} still={main.img} name={main.name} {sound} onend={ended} onblocked={v => { blocked = [...blocked, v]; }} />
-    {:else}
-      {@render dark(main)}
-    {/if}
-    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 24px 14px">
-      <div style="display:flex;gap:18px;align-items:baseline"><b style="font-size:16px">{main.name}</b><span>{main.city} {main.time}</span><span style="flex:1"></span>{#if main.video}<button data-sound onclick={turnSound} style="padding:0;border:0;background:none;text-align:left;font-weight:700">{sound ? 'Turn sound off' : 'Turn sound on'}</button>{/if}</div>
-      <h2 class="cap" style="margin:0;font-size:27px;line-height:1.12;font-weight:700;letter-spacing:-0.012em;text-wrap:balance"><a href={main.u} title={main.h} target="_blank" rel="noopener"><span class="fit">{main.h}</span></a></h2>
-    </div>
-  </article>
-  {#each tiles as t}
-    <div style="display:flex;flex-direction:column;background:{c.panel};min-width:0">
-      {#if t.note}
-        {@render dark(t)}
-        <span style="display:flex;justify-content:space-between;gap:8px;padding:8px 14px 0"><b>{t.name}</b><span>{t.city} {t.time}</span></span>
-      {:else}
-        <button onclick={t.pick} aria-label={t.aria} style="display:block;padding:0;border:0;background:none;text-align:left">
-          {#if t.img}<img src={t.img} onerror={smaller} alt="" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover">{:else}<span style="display:block;width:100%;aspect-ratio:16/9"></span>{/if}
-          <span style="display:flex;justify-content:space-between;gap:8px;padding:8px 14px 0"><b>{t.name}</b><span>{t.city} {t.time}</span></span>
-        </button>
-      {/if}
-      <a href={t.u} title={t.h} target="_blank" rel="noopener" style="box-sizing:border-box;padding:2px 14px 10px;min-height:49px;color:{c.soft}"><span class="fit">{t.h}</span></a>
-    </div>
-  {/each}
-</section>
-{/if}
 
 <section aria-label="Headlines" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:26px 24px;padding:22px 24px 34px">
   {#each desks as k}
@@ -329,12 +295,6 @@
   </div>
 
   <div style="flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:24px 32px;font-size:15px">
-    <div>
-      <h2 style="margin:0 0 6px;font-size:19px;font-weight:700">Asia</h2>
-      <table class="mk"><tbody>
-        {#each asia as r}<tr><th scope="row" style="width:48%;padding:4px 0;border-top:1px solid {c.line}">{r.n}</th><td style="width:30%;border-top:1px solid {c.line}">{r.v}</td><td style="width:22%;border-top:1px solid {c.line};color:{r.c}">{r.p}</td></tr>{/each}
-      </tbody></table>
-    </div>
     <div>
       <h2 style="margin:0 0 6px;font-size:19px;font-weight:700">Oil, currencies, crypto</h2>
       <table class="mk"><tbody>

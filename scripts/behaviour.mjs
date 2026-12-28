@@ -3,11 +3,10 @@ import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { CH } from '../src/design.js';
 import { news, prices, stocks } from './design-news.js';
-import { use } from './mode.js';
 
 const url = process.argv[2] || 'http://localhost:5173/';
 const browser = await chromium.launch({ channel: 'chrome' });
-const open = async (iso, opts = {}, mode = 'wall') => {
+const open = async (iso, opts = {}) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'America/New_York', ...opts });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
@@ -21,7 +20,6 @@ const open = async (iso, opts = {}, mode = 'wall') => {
   await page.route(/youtube\.com|ytimg\.com/, r => r.abort());
   page.on('pageerror', e => { throw e; });
   if (iso) await page.clock.install({ time: new Date(iso) });
-  await use(page, mode);
   await page.goto(url);
   return page;
 };
@@ -56,18 +54,11 @@ await Promise.all([
     assert.equal((await head(p))[1], 'Thursday 31 December, 11:59 pm');
     await p.clock.runFor(27000);
     assert.equal((await head(p))[1], 'Friday 1 January, 12:00 am');
-    assert.match(await p.locator('.main').innerText(), /Doha 8:00 am/);
+    assert.match(await p.locator('.screen').first().innerText(), /Doha 8:00 am/);
   },
-  // Video wall swap
+  // Watchlist and sectors
   async () => {
     const p = await open();
-    await p.getByRole('button', { name: 'Bring DW News' }).click();
-    assert.match(await p.locator('.main').innerText(), /DW News/);
-    assert.equal(await p.getByRole('button', { name: 'Bring Al Jazeera English' }).count(), 1);
-    // A channel that is off the air keeps its place and says so
-    assert.match(await p.locator('.wall').innerText(), /CNA is not live right now/);
-    assert.equal(await p.getByText('Open on YouTube').count(), 0);
-
     // Watchlist: sort, remove, add back
     await p.waitForSelector('.wl tbody tr');
     const first = () => p.locator('.wl tbody td').first().innerText();
@@ -145,8 +136,10 @@ await Promise.all([
   async () => {
     const p = await open();
     await p.waitForSelector('section[aria-label=Headlines] a');
-    for (const [width, height, seen] of [[1440, 900, 50], [390, 844, 70]]) {
+    for (const [width, height, seen] of [[1440, 900, 50], [390, 844, 70], [390, 845, 70]]) {
       await p.setViewportSize({ width, height });
+      // Without a city the bar is one row shorter; the ticker must still show
+      if (height === 845) { await p.evaluate(() => { localStorage.removeItem('place'); localStorage.setItem('asked', 'true'); }); await p.context().addInitScript(() => localStorage.removeItem('place')); await p.reload(); await p.getByText('Set your city').waitFor(); }
       for (const y of [600, 1500, 1e6]) {
         await p.evaluate(v => scrollTo(0, v), y);
         await p.waitForTimeout(100);
@@ -185,7 +178,7 @@ await Promise.all([
   },
   // The map: channels, story dots, reading aloud, and what is remembered
   async () => {
-    const p = await open(null, {}, 'map'), side = p.locator('section[aria-label="Live channels"]'), text = () => side.innerText();
+    const p = await open(), side = p.locator('section[aria-label="Live channels"]'), text = () => side.innerText();
     await p.waitForSelector('.dot');
     assert.equal(await p.getByText('Open on YouTube').count(), 0);
     const n = await p.locator('.dot').count(); assert.ok(n >= 8 && n <= 16, n + ' dots');
@@ -225,7 +218,7 @@ await Promise.all([
   },
   // No headlines: no dots and no legend
   async () => {
-    const p = await open(null, {}, 'map');
+    const p = await open();
     await p.route('**/api/news', r => r.abort()); await p.reload();
     await p.getByText('No headlines available right now').first().waitFor();
     assert.equal(await p.locator('.dot').count(), 0); assert.equal(await p.getByText('Today’s stories').count(), 0);

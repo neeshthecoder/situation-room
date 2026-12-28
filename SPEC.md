@@ -12,19 +12,33 @@ Everything in `design/reference.html` is a snapshot from 28 December 2026. Its h
 
 There is no app name in the header.
 
-## Video wall
+## Video and map
 
-- One large screen and eight small ones. Clicking a small one swaps it with the large one.
-- Channels: Al Jazeera English, NBC News Now, DW News, BBC News, Bloomberg, France 24, Sky News, Euronews, CNA (replaced TaiwanPlus, which had stopped streaming, on 28 December 2026).
-- Use the official YouTube embedded player. The drawings in `design/assets/` are stand-ins, not final art.
-- Everything starts muted, since browsers block autoplay with sound. Only the large screen can have sound, after a click.
-- A live stream's video ID can change, so find the current one from the channel instead of hard-coding it.
-- Nine players at once is heavy. Measure it. If it is slow, play the large screen and show still thumbnails on the small ones until clicked.
-- If a channel blocks embedding or is offline, its tile keeps its place, says so, and links to YouTube. Backups to suggest: ABC News Live, CBS News 24/7.
-- Under each channel: name, city, local time there, and a current headline from the matching desk, linked.
+One large video on the left, with the world map and headlines on the right. Under 1180 px wide they stack: video, map, headlines. On phones the map scrolls sideways.
+
+**Channels**
+
+- Al Jazeera English (Doha), NBC News Now and Bloomberg (New York), BBC News and Sky News (London), France 24 (Paris), Euronews (Lyon), DW News (Berlin), CNA (Singapore). CNA replaced TaiwanPlus, which had stopped streaming, on 28 December 2026.
+- Each has a thumbnail on the map with a line to its city. Clicking one plays it and turns its thumbnail and line red. Positions are in `POS` in `src/design.js`.
+- One video plays at a time, in the official YouTube embedded player. YouTube allows only one autoplaying player per page. Thumbnails are YouTube's stills, with no play buttons on them.
+- The switch to a new channel is immediate. YouTube's own title and pause button show for about 4 seconds, and nothing can prevent that.
+- Starts muted, since browsers block autoplay with sound. The last channel is remembered, and so is the sound setting, which returns at the first click.
+- Under the video: channel, city, local time and "Turn sound on". There is no "Open on YouTube" link.
+- A live stream's video ID can change, so it is found from the channel's permanent ID, never hard-coded.
+- If a channel is offline or blocks embedding, the screen says so and links to YouTube. Backups to suggest: ABC News Live, CBS News 24/7.
+- Under the map: the top headline from the channel's region, and two more. All linked.
+
+**Story dots**
+
+- A yellow dot marks where a current headline is happening. Up to 16, and none for a story with no clear place.
+- Hovering shows the headline. Clicking puts the story under the map, turns the dot red, and switches to a live channel that covers the region. Clicking a channel clears the story.
+- While headlines are read aloud, the matching dot turns red, without changing the channel.
+- Places come from matching the headline against the list in `src/places.js`. No paid AI service without approval.
+- The map is 840 by 414: `x = (lon + 128) * 3`, `y = (78 - lat) * 3`. `world.svg` is drawn 25% taller and is flattened to fit.
 
 ## Headlines
 
+- The top bar stays in view while scrolling. On phones only the ticker and button do.
 - Six columns: Washington, Middle East, Europe, Asia, AI, Deals. Five stories each.
 - Every headline opens its article in a new tab, with the outlet's name underneath.
 - AI means news about AI companies and the industry (Nvidia, OpenAI, Google, chips, policy). Leave out routine model releases.
@@ -42,8 +56,8 @@ There is no app name in the header.
 ## Markets, below the headlines
 
 - Watchlist: name, last, change, percent. Sort by name or percent, remove a row, add any US ticker by search. Save it. Starting list is in the reference.
-- US sectors: treemap sized by S&P 500 weight, coloured by performance, with Day, Week, Month and Year. The reference has no Month because the figures were missing; add it when real data is available. Colour scale limits are 2%, 4% and 20% for Day, Week and Year; use 8% for Month.
-- Four tables: Asia indexes; oil, currencies and bitcoin; US indexes and rates; this week's economic calendar.
+- US sectors: treemap sized by S&P 500 weight, coloured by performance, with Day, Week, Month (to date) and Year (to date). Colour scale limits are 2%, 4% and 20% for Day, Week and Year; use 8% for Month.
+- Three tables: oil, currencies and bitcoin; US indexes and rates; this week's economic calendar. Asia indexes, the Russell 2000 and S&P futures were removed on 28 December 2026, for lack of a free live source.
 - Always show how old prices are, in the note at the bottom.
 - Free market data has limits on symbols, delay and requests. Check current limits before choosing a provider, and report anything the free tier cannot cover.
 

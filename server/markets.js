@@ -105,17 +105,16 @@ export function week(list, now) {
 }
 
 export async function markets() {
-  const [sp, nq, dj, nk, y, br, wt, fx, btc, ev] = await Promise.all([...['SP500', 'NASDAQCOM', 'DJIA', 'NIKKEI225', 'DGS10', 'DCOILBRENTEU', 'DCOILWTICO'].map(fred), currencies(), bitcoin(), events()]);
+  const [sp, nq, dj, y, br, wt, fx, btc, ev] = await Promise.all([...['SP500', 'NASDAQCOM', 'DJIA', 'DGS10', 'DCOILBRENTEU', 'DCOILWTICO'].map(fred), currencies(), bitcoin(), events()]);
   const usd = v => '$' + num(v);
   return {
     us: [row('S&P 500', sp), row('Nasdaq', nq), row('Dow', dj), yields(y)],
-    asia: [row('Nikkei 225', nk)],
     comm: [row('Brent crude', br, usd), row('US crude', wt, usd),
       fx ? ['Yen per dollar', num(fx[1].yen), change(fx[0].yen, fx[1].yen)] : none('Yen per dollar'),
       fx ? ['Dollars per euro', num(fx[1].eur, 4), change(fx[0].eur, fx[1].eur)] : none('Dollars per euro'),
       btc ? ['Bitcoin', '$' + num(btc.v, 0), change(btc.open, btc.v)] : none('Bitcoin')],
     week: week(ev, new Date()),
-    asOf: [['S&P 500', sp], ['Nasdaq', nq], ['Dow', dj], ['Nikkei', nk], ['10-year yield', y], ['Brent', br], ['US crude', wt], ['currencies', fx]].filter(([, l]) => l).map(([n, l]) => [n, l[1].date]),
+    asOf: [['S&P 500', sp], ['Nasdaq', nq], ['Dow', dj], ['10-year yield', y], ['Brent', br], ['US crude', wt], ['currencies', fx]].filter(([, l]) => l).map(([n, l]) => [n, l[1].date]),
     bitcoinAt: btc?.at
   };
 }
