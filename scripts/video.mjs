@@ -26,7 +26,7 @@ const results = await Promise.allSettled([
     assert.ok((await state(p)).muted);
     await p.waitForTimeout(1000);
     await snap(p, 'start');
-    await p.mouse.move(1150, 250); await p.mouse.click(1150, 250); await p.waitForTimeout(800);
+    await p.mouse.move(350, 250); await p.mouse.click(350, 250); await p.waitForTimeout(800);
     assert.ok(!(await state(p)).paused, 'a click on the picture must not pause it');
     await snap(p, 'hover');
     await p.getByRole('button', { name: 'Turn sound on' }).click(); await p.waitForTimeout(1500);

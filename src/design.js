@@ -5,11 +5,12 @@ export const PAL = {
 // What the top of the page shows: 'map' or 'wall'
 export const VIDEO = 'map';
 
-// On the 840 by 517.5 map: thumbnail corner, where its line starts, its city, and a short name if needed
+// On the 840 by 414 map: thumbnail corner, where its line starts, its city, and a short name if needed.
+// Thumbnails sit over oceans where they can, and are 114 wide.
 const POS = {
-  aje: [[560, 228], [560, 228], [538, 198], 'Al Jazeera'], nbc: [[8, 186], [112, 186], [162, 140], 'NBC News'], bbg: [[172, 186], [172, 186], [162, 140]],
-  bbc: [[222, 14], [326, 94], [384, 99]], sky: [[222, 100], [326, 100], [384, 99]], f24: [[284, 192], [388, 192], [391, 109]],
-  eur: [[398, 222], [398, 222], [398, 121]], dw: [[334, 10], [424, 90], [424, 96], 'DW News'], cna: [[724, 250], [724, 287], [695, 287]]
+  aje: [[560, 200], [560, 200], [538, 158], 'Al Jazeera'], nbc: [[8, 148], [122, 148], [162, 112], 'NBC News'], bbg: [[8, 250], [122, 250], [162, 112]],
+  bbc: [[214, 6], [328, 74], [384, 79]], sky: [[214, 107], [328, 114], [384, 79]], f24: [[214, 208], [328, 208], [391, 87]],
+  eur: [[372, 214], [400, 214], [398, 97]], dw: [[566, 6], [566, 56], [424, 76], 'DW News'], cna: [[716, 206], [716, 230], [695, 230]]
 };
 export const CH = [
  ['aje','Al Jazeera English','Doha','Asia/Qatar','studio','@aljazeeraenglish','Middle East',0],

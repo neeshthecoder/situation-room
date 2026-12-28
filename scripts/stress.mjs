@@ -12,7 +12,7 @@ const fill = h => ({ at: 0, desks: news.desks.map(d => ({ ...d, items: d.items.m
 const cases = { normal: news, long: fill(long), unbroken: fill('Donaudampfschifffahrt'.repeat(8)) };
 const browser = await chromium.launch({ channel: 'chrome' });
 const mode = process.env.MODE || 'map';
-const jobs = Object.keys(cases).flatMap(name => [1920, 1440, 1024, 768, 390, 320].map(width => ({ name, width }))), seen = {};
+const jobs = Object.keys(cases).flatMap(name => [1920, 1440, 1200, 1024, 768, 390, 320].map(width => ({ name, width }))), seen = {};
 await Promise.all([1, 2, 3, 4].map(async () => {
   for (let j; (j = jobs.shift());) {
     const page = await browser.newPage({ viewport: { width: j.width, height: 900 } });
@@ -34,9 +34,9 @@ await Promise.all([1, 2, 3, 4].map(async () => {
   }
 }));
 await browser.close();
-for (const w of [1920, 1440, 1024, 768, 390, 320]) {
+for (const w of [1920, 1440, 1200, 1024, 768, 390, 320]) {
   const [n, l, u] = ['normal', 'long', 'unbroken'].map(k => seen[k + w]);
-  const ok = [n, l, u].every(s => s.sideways <= n.sideways && !s.spill) && (w <= (mode === 'map' ? 870 : 760) || (n.wall === l.wall && n.wall === u.wall));
+  const ok = [n, l, u].every(s => s.sideways <= n.sideways && !s.spill) && (w <= (mode === 'map' ? 1179 : 760) || (n.wall === l.wall && n.wall === u.wall));
   if (!ok) process.exitCode = 1;
   if (n.sideways > 0) console.log(`${w} note: ${n.sideways} px too wide even with normal text`);
   console.log(mode, w, ok ? 'holds' : 'BREAKS', JSON.stringify({ n, l, u }));

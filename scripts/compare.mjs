@@ -12,6 +12,8 @@ import { news, prices, stocks } from './design-news.js';
 import { use } from './mode.js';
 
 const app = process.argv[2] || 'http://localhost:5173/';
+// The map section was rearranged on request after its reference was drawn, so by default only the
+// rest of the page is compared, with the old wall showing.
 const designs = {
   wall: { folder: 'design', page: 'design/reference.html', 1440: 'design/desktop-1440.png', 390: 'design/phone-390.png' },
   map: { folder: 'map-update', page: 'map-update/reference-map.html', 1440: 'map-update/map-desktop-1440.png', 390: 'map-update/map-phone-390.png' }
@@ -103,7 +105,7 @@ const diff = (label, a, b, out) => {
   console.log(`${label}: ${x.width}x${x.height}, ${n} pixels differ` + (n ? `, x ${left}-${right}, y ${top}-${bottom}, largest channel difference ${worst}` : ''));
   if (n) process.exitCode = 1;
 };
-for (const mode of (process.env.MODE || 'map,wall').split(',')) await Promise.all([1440, 390].map(async width => {
+for (const mode of (process.env.MODE || 'wall').split(',')) await Promise.all([1440, 390].map(async width => {
   const d = designs[mode], ref = pathToFileURL(resolve(d.page)).href;
   const [a, r, f] = await Promise.all([shot(mode, 'app', app, width), shot(mode, 'reference', ref, width), shot(mode, 'fitted', app, width, fit)]);
   diff(`${mode} ${width} app against reference`, a, r, `.compare/diff-${mode}-${width}.png`);

@@ -38,8 +38,8 @@ export function place(headline) {
   return US.test(h) ? all.get('Washington') : null;
 }
 
-// Longitude and latitude to the 840 by 517.5 map
-export const onMap = ({ lon, lat }) => [(lon + 128) * 3, (78 - lat) * 3.75];
+// Longitude and latitude to the 840 by 414 map, at the same scale both ways
+export const onMap = ({ lon, lat }) => [(lon + 128) * 3, (78 - lat) * 3];
 
 // Which channels cover a spot, best first
 export function covers({ lon, lat }, desk) {
@@ -54,7 +54,7 @@ export function covers({ lon, lat }, desk) {
 // Up to `most` dots, nudged off the thumbnails (left, top, width, height), the city marks and each other
 export function dots(news, boxes, marks, most = 16) {
   const out = [];
-  const free = (x, y) => x >= 9 && y >= 9 && x <= 831 && y <= 508
+  const free = (x, y) => x >= 9 && y >= 9 && x <= 831 && y <= 405
     && boxes.every(([l, t, w, h]) => x < l - 8 || x > l + w + 8 || y < t - 8 || y > t + h + 8)
     && marks.every(([a, b]) => Math.hypot(a - x, b - y) >= 10) && out.every(d => Math.hypot(d.x - x, d.y - y) >= 14);
   // Every desk's first story, then every desk's second, and so on
@@ -62,7 +62,7 @@ export function dots(news, boxes, marks, most = 16) {
     const s = items[k], p = s && out.length < most && place(s.h);
     if (!p) continue;
     const [x, y] = onMap(p);
-    if (x < 0 || y < 0 || x > 840 || y > 517.5) continue;
+    if (x < 0 || y < 0 || x > 840 || y > 414) continue;
     let spot;
     for (let r = 0; r <= 90 && !spot; r += 3) for (let a = 0; a < 16 && !spot; a++) {
       const u = x + r * Math.cos(a * Math.PI / 8), v = y + r * Math.sin(a * Math.PI / 8);
