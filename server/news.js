@@ -140,6 +140,9 @@ export async function refresh(now = Date.now()) {
   return answer;
 }
 
+// Every story in the last good copy of each feed, once, for the instability scores
+export const stories = () => [...new Map(Object.values(FEEDS).flat().flatMap(([, url]) => (good.get(url) ?? recall('feed ' + url))?.stories ?? []).map(s => [s.h, { h: s.h, t: s.t }])).values()];
+
 // Answers at once with what it has, refreshing in the background when that is over ten minutes old.
 // After a long sleep it waits for the new list instead.
 export function headlines() {

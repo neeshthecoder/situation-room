@@ -6,6 +6,7 @@
   import Odds from './Odds.svelte';
   import MapSection from './MapSection.svelte';
   import { PAL, CH, SEC } from './design.js';
+  import { NAMES, level, three } from './instability.js';
 
   const c = PAL.Black;
 
@@ -54,6 +55,8 @@
     checkPrices();
     checkStocks();
     checkOdds();
+    checkScores();
+    const scoresPoll = setInterval(checkScores, 2 * 60000);
     const oddsPoll = setInterval(checkOdds, 2 * 60000);
     const stocksPoll = setInterval(checkStocks, 30000);
     const pricesPoll = setInterval(checkPrices, 60000);
@@ -68,6 +71,7 @@
       clearInterval(pricesPoll);
       clearInterval(stocksPoll);
       clearInterval(oddsPoll);
+      clearInterval(scoresPoll);
       document.removeEventListener('visibilitychange', tick);
     };
   });
@@ -121,6 +125,13 @@
       oddsFailed = false;
     } catch { oddsFailed = true; }
   };
+  // Instability scores, from /api/instability
+  let scores = $state({ at: 0, countries: {} });
+  const checkScores = async () => { try { const r = await fetch('/api/instability'); if (r.ok) scores = await r.json(); } catch {} };
+  // The country whose card is open. A click keeps it open after the pointer leaves
+  let hot = $state(null), held = false, map;
+  const point = (code, hold = false) => { hot = code; held = hold; };
+  const leave = () => { if (!held) hot = null; };
   const and = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0];
   const stockTime = $derived(Math.max(0, ...[...market.rows, ...market.sectors].map(x => x.t || 0)));
   const note = $derived.by(() => {
@@ -177,6 +188,10 @@
   // Headlines
   const desks = $derived(news.map(({ name, items }) => ({
     name,
+    scores: three(name, scores.countries).map(k => {
+      const m = k.change;
+      return { code: k.code, name: NAMES[k.code], score: k.score, move: m ? (m > 0 ? '+' : '−') + Math.abs(m) : '', mc: m > 0 ? c.down : c.up, color: level(k.score)[1], aria: `${NAMES[k.code]}, instability ${k.score}, show on map` };
+    }),
     note: items.length ? '' : newsFailed || newsAsked ? 'No headlines available right now' : '',
     items: items.map(s => ({ ...s, m: s.old ? `${s.m}, as of ${clock(s.old)}` : s.m }))
   })));
@@ -223,12 +238,22 @@
   </a>
 </header>
 
-<MapSection channels={CH.map(x => by(x.id))} {main} {news} {sound} onsound={turnSound} onpick={show} onend={ended} onblocked={v => { blocked = [...blocked, v]; }} {smaller} {dark} />
+<MapSection bind:this={map} scores={scores.countries} {hot} onpoint={point} channels={CH.map(x => by(x.id))} {main} {news} {sound} onsound={turnSound} onpick={show} onend={ended} onblocked={v => { blocked = [...blocked, v]; }} {smaller} {dark} />
 
 <section aria-label="Headlines" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:26px 24px;padding:22px 24px 34px">
   {#each desks as k}
     <div>
       <h2 style="margin:0 0 9px;font-size:19px;font-weight:700">{k.name}</h2>
+      {#if k.scores.length}
+        <div style="display:flex;flex-direction:column;gap:3px;margin:0 0 13px">
+          {#each k.scores as q (q.code)}
+            <button onclick={() => { point(q.code, true); map.reveal(); }} onmouseenter={() => point(q.code)} onfocus={() => point(q.code)} onmouseleave={leave} onblur={() => point(null)} aria-label={q.aria} style="display:block;width:100%;padding:3px 0 4px;border:0;background:none;text-align:left">
+              <span style="display:flex;align-items:baseline;gap:8px;font-size:15px;line-height:1.3"><span style="flex:1">{q.name}</span><span style="font-size:13px;color:{q.mc}">{q.move}</span><b style="width:22px;text-align:right">{q.score}</b></span>
+              <span style="display:block;height:4px;margin-top:2px;background:#2A2A2A"><span style="display:block;height:4px;width:{q.score}%;background:{q.color}"></span></span>
+            </button>
+          {/each}
+        </div>
+      {/if}
       {#if k.note}<span style="color:{c.soft}">{k.note}</span>{/if}
       {#each k.items as i}
         <a href={i.u} title={i.h} target="_blank" rel="noopener" style="display:block;margin:0 -8px;padding:5px 8px 6px;color:{c.ink};font-size:15px;line-height:1.28;font-weight:500"><span class="fit">{i.h}</span><span style="display:block;margin-top:1px;font-size:13px;font-weight:400;color:{c.soft}">{i.m}</span></a>
@@ -301,6 +326,6 @@
       </tbody></table>
     </div>
   </div>
-  <p style="flex:1 1 100%;margin:0;font-size:13px;color:{c.soft}">{note}</p>
+  <p style="flex:1 1 100%;margin:0;font-size:13px;color:{c.soft}">{note}{#if scores.at}{' '}Instability: {clock(scores.at)}, a guide to where to look, not a forecast. Method adapted from <a href="https://www.worldmonitor.app/docs/methodology/cii-risk-scores" target="_blank" rel="noopener" style="text-decoration:underline">World Monitor</a>; data from <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener" style="text-decoration:underline">GDELT</a>, <a href="https://www.adsb.lol/" target="_blank" rel="noopener" style="text-decoration:underline">adsb.lol</a>, <a href="https://ucdp.uu.se/" target="_blank" rel="noopener" style="text-decoration:underline">UCDP</a> and the US State Department.{/if}</p>
 </section>
 </div>

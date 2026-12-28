@@ -2,6 +2,7 @@
 // for the page as well as the data. Without the two Access settings, nobody gets in.
 import { DurableObject } from 'cloudflare:workers';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { fewerFiles } from '../server/instability.js';
 import { useDisk } from '../server/memory.js';
 import { routes } from '../server/routes.js';
 
@@ -30,6 +31,7 @@ export class Desk extends DurableObject {
     super(ctx, env);
     const { kv } = ctx.storage;
     useDisk({ get: k => kv.get(k), put: (k, v) => kv.put(k, v) });
+    fewerFiles(20); // the free plan allows 50 requests at a time
     this.answer = routes({ finnhub: env.FINNHUB_KEY, fred: env.FRED_KEY }, {
       // Until it is first changed, the list is the one brought over from the computer
       read: async () => kv.get('watchlist') ?? JSON.parse(env.FIRST_WATCHLIST ?? 'null'),

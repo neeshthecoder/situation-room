@@ -3,10 +3,10 @@ export const PAL = {
   Black: { bg:'#000000', head:'#000000', panel:'#1C1C1C', ink:'#FFFFFF', soft:'#BEBEBE', line:'#333333', cap:'#1C1C1C', capInk:'#FFFFFF', btn:'#C8281E', btnInk:'#FFFFFF', up:'#74D6A0', down:'#FF978C', mid:[66,66,66] }
 };
 // On the 840 by 414 map: thumbnail corner, where its line starts, its city, and a short name if needed.
-// Thumbnails sit over oceans where they can, and are 114 wide.
+// Thumbnails sit over oceans where they can, or over Canada, and are 114 wide.
 const POS = {
-  aje: [[560, 200], [560, 200], [538, 158], 'Al Jazeera'], nbc: [[8, 148], [122, 148], [162, 112], 'NBC News'], bbg: [[8, 250], [122, 250], [162, 112]],
-  bbc: [[214, 6], [328, 74], [384, 79]], sky: [[214, 107], [328, 114], [384, 79]], f24: [[214, 208], [328, 208], [391, 87]],
+  aje: [[560, 200], [560, 200], [538, 158], 'Al Jazeera'], nbc: [[8, 6], [118, 98], [162, 112], 'NBC News'], bbg: [[124, 6], [162, 98], [162, 112]],
+  bbc: [[240, 6], [354, 74], [384, 79]], sky: [[240, 107], [354, 114], [384, 79]], f24: [[214, 208], [328, 208], [391, 87]],
   eur: [[372, 214], [400, 214], [398, 97]], dw: [[566, 6], [566, 56], [424, 76], 'DW News'], cna: [[716, 206], [716, 230], [695, 230]]
 };
 export const CH = [

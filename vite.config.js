@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { defineConfig, loadEnv } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { keepScores } from './server/instability.js';
 import { keepFresh } from './server/news.js';
 import { routes } from './server/routes.js';
 
@@ -19,6 +20,7 @@ const api = keys => server => {
     res.writeHead(r.status, Object.fromEntries(r.headers)).end(await r.text());
   });
   keepFresh();
+  keepScores();
 };
 
 export default defineConfig(({ mode }) => {

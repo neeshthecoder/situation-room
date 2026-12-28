@@ -66,3 +66,10 @@ const BETS = [
   ['Oracle credit downgrade before 2028?', 68, '$595K', 'which-ai-companies-get-a-credit-downgrade-before-2028']
 ];
 export const odds = { at: 0, list: BETS.map(([q, chance, v, u]) => ({ q, chance, traded: parseFloat(v.slice(1)) * (v.endsWith('M') ? 1e6 : 1e3), ends: 4e12, u: 'https://polymarket.com/event/' + u })) };
+
+// Instability samples in dashboard-update/reference.html: name, score, change, usual risk before weighting, and the four parts where given
+const CII = { UA:['Ukraine',93,2,50,[0,40,35,26]], YE:['Yemen',76,3,50,[0,70,0,10]], RU:['Russia',74,0,35,[0,25,55,17.5]], AF:['Afghanistan',74,0,45,[0,39,6,0]], PK:['Pakistan',70,0,35], SY:['Syria',73,-4,50], IL:['Israel',70,3,45], LB:['Lebanon',70,5,40], MX:['Mexico',70,0,35], MM:['Myanmar',68,0,45], IR:['Iran',66,0,40], IQ:['Iraq',66,-4,40], KP:['North Korea',60,0,45], SA:['Saudi Arabia',60,0,20], VE:['Venezuela',60,0,40], CN:['China',52,6,25], BR:['Brazil',50,0,15], CU:['Cuba',50,0,45], IN:['India',50,0,20], QA:['Qatar',50,0,10], AE:['United Arab Emirates',50,0,10], TR:['Turkey',47,0,25], KR:['South Korea',22,-2,15], DE:['Germany',21,1,5], PL:['Poland',21,0,10], EG:['Egypt',20,0,20], FR:['France',20,-2,10], GB:['United Kingdom',20,0,5], TW:['Taiwan',16,1,30], US:['United States',14,1,5], JP:['Japan',8,2,5] };
+export const instability = { at: 0, countries: Object.fromEntries(Object.entries(CII).map(([k, [, score, change, base, p]]) => {
+  const [unrest, conflict, security, information] = p ?? [null, null, null, null], usual = Math.min(score, Math.round(base * .4)), events = p ? Math.round((p[0] * .25 + p[1] * .3 + p[2] * .2 + p[3] * .25) * .6) : 0;
+  return [k, { score, change, usual, events, extra: score - usual - events, parts: { unrest, conflict, security, information } }];
+})) };
