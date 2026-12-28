@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>News wall, design reference</title>
+<style>
+@font-face{font-family:'Schibsted Grotesk';src:url(assets/schibsted-grotesk.woff2) format('woff2');font-weight:400 900}
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:3px}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #4DA3FF;outline-offset:-3px}
+.main{grid-column:span 2;grid-row:span 2}
+@keyframes tick{to{transform:translateX(-50%)}}
+.track{animation:tick 110s linear infinite}
+.tape:hover .track,.tape:focus-within .track{animation-play-state:paused}
+.wl,.mk{border-collapse:separate;border-spacing:0;width:100%;overflow:clip}
+.wl td,.wl th,.mk td,.mk th{font-weight:400;text-align:right}
+.wl td:first-child,.wl th:first-child,.mk th:first-child{text-align:left}
+@media(prefers-reduced-motion:reduce){.track{animation:none}.tape{overflow-x:auto!important}}
+@media(max-width:760px){.wall{grid-template-columns:repeat(2,minmax(0,1fr))!important}.cap{font-size:20px!important}.map{height:760px!important}.sec{font-size:13px!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<template id="page">
+<div style="background:{{c.bg}};color:{{c.ink}};font-family:'Schibsted Grotesk',Helvetica,sans-serif;font-size:14px;line-height:1.32;font-variant-numeric:tabular-nums">
+
+<header style="display:flex;flex-wrap:wrap;gap:0 26px;align-items:center;padding:0 0 0 24px;background:{{c.head}}">
+  <h1 style="margin:0;font-size:20px;font-weight:700;padding:12px 0">{{greeting}}</h1>
+  <span style="font-size:15px">{{today}}</span>
+  <span style="font-size:15px">Ashburn 38°, rain</span>
+  <a href="#markets" aria-label="Stock ticker, go to markets" class="tape" style="flex:1 1 320px;min-width:0;overflow:hidden;align-self:stretch;display:flex;align-items:center">
+    <span class="track" style="display:flex;flex:none;width:max-content">
+      <template data-for="tape" data-as="t"><span aria-hidden="{{t.dup}}" style="padding-right:30px;white-space:nowrap;font-size:15px">{{t.n}} <b>{{t.v}}</b> <span style="color:{{t.c}}">{{t.p}}</span></span></template>
+    </span>
+  </a>
+  <button onClick="{{play}}" style="align-self:stretch;min-height:50px;padding:0 24px;border:0;background:{{c.btn}};color:{{c.btnInk}};font-size:15px;font-weight:700">{{playLabel}}</button>
+</header>
+
+<section aria-label="Live channels" class="wall" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:{{c.head}}">
+  <article class="main" style="display:flex;flex-direction:column;background:{{c.cap}};color:{{c.capInk}}">
+    <img src="{{main.img}}" alt="Illustrated stand-in for the live stream" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover">
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 24px 14px">
+      <div style="display:flex;gap:18px;align-items:baseline"><b style="font-size:16px">{{main.name}}</b><span>{{main.city}} {{main.time}}</span><span style="flex:1"></span><a href="{{main.url}}" target="_blank" rel="noopener" style="font-weight:700">Open on YouTube</a></div>
+      <h2 class="cap" style="margin:0;font-size:27px;line-height:1.12;font-weight:700;letter-spacing:-0.012em;text-wrap:balance"><a href="{{main.u}}" target="_blank" rel="noopener">{{main.h}}</a></h2>
+    </div>
+  </article>
+  <template data-for="tiles" data-as="t">
+    <div style="display:flex;flex-direction:column;background:{{c.panel}};min-width:0">
+      <button onClick="{{t.pick}}" aria-label="{{t.aria}}" style="display:block;padding:0;border:0;background:none;text-align:left">
+        <img src="{{t.img}}" alt="" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover">
+        <span style="display:flex;justify-content:space-between;gap:8px;padding:8px 14px 0"><b>{{t.name}}</b><span>{{t.city}} {{t.time}}</span></span>
+      </button>
+      <a href="{{t.u}}" target="_blank" rel="noopener" style="box-sizing:border-box;padding:2px 14px 10px;min-height:49px;color:{{c.soft}}">{{t.h}}</a>
+    </div>
+  </template>
+</section>
+
+<section aria-label="Headlines" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:26px 24px;padding:22px 24px 34px">
+  <template data-for="desks" data-as="k">
+    <div>
+      <h2 style="margin:0 0 9px;font-size:19px;font-weight:700">{{k.name}}</h2>
+      <template data-for="k.items" data-as="i">
+        <a href="{{i.u}}" target="_blank" rel="noopener" style="display:block;margin:0 -8px;padding:5px 8px 6px;background:{{i.bg}};color:{{i.fg}};font-size:15px;line-height:1.28;font-weight:500">{{i.h}}<span style="display:block;margin-top:1px;font-size:13px;font-weight:400;color:{{i.sc}}">{{i.m}}</span></a>
+      </template>
+    </div>
+  </template>
+</section>
+
+<section id="markets" aria-label="Markets" style="background:{{c.head}};padding:24px 24px 30px;display:flex;flex-wrap:wrap;gap:28px 32px">
+  <div style="flex:1 1 400px;min-width:0">
+    <div style="display:flex;align-items:center;justify-content:space-between;min-height:40px;margin-bottom:6px">
+      <h2 style="margin:0;font-size:22px;font-weight:700">My watchlist</h2>
+      <select aria-label="Add a stock" onChange="{{add}}" value="" style="min-height:36px;width:132px;padding:0 10px;border:1px solid {{c.soft}};background:{{c.head}};border-radius:0">
+        <option value="">Add stock</option>
+        <template data-for="addable" data-as="a"><option value="{{a.v}}" disabled="{{a.off}}">{{a.t}}</option></template>
+      </select>
+    </div>
+    <table class="wl" style="font-size:15px">
+      <thead><tr>
+        <th scope="col" style="width:37%;padding:0"><button onClick="{{sortN}}" style="padding:4px 0;border:0;background:none;color:{{c.soft}}">Name</button></th>
+        <th scope="col" style="width:20%;color:{{c.soft}}">Last</th>
+        <th scope="col" style="width:19%;color:{{c.soft}}">Change</th>
+        <th scope="col" style="width:18%"><button onClick="{{sortP}}" style="padding:4px 0;border:0;background:none;color:{{c.soft}}">Percent</button></th>
+        <th scope="col" style="width:6%"><br></th>
+      </tr></thead>
+      <tbody>
+        <template data-for="rows" data-as="r">
+          <tr>
+            <td style="padding:3px 0;border-top:1px solid {{c.line}};font-weight:500">{{r.n}}</td>
+            <td style="border-top:1px solid {{c.line}}">{{r.l}}</td>
+            <td style="border-top:1px solid {{c.line}};color:{{r.c}}">{{r.d}}</td>
+            <td style="border-top:1px solid {{c.line}};color:{{r.c}}">{{r.p}}</td>
+            <td style="border-top:1px solid {{c.line}}"><button onClick="{{r.drop}}" aria-label="{{r.aria}}" style="width:24px;height:24px;padding:0;border:0;background:none;color:{{c.soft}}">×</button></td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="flex:999 1 620px;min-width:0;display:flex;flex-direction:column">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;min-height:40px;margin-bottom:6px">
+      <h2 style="margin:0;font-size:22px;font-weight:700">US sectors</h2>
+      <span style="color:{{c.soft}}">Sized by weight in the S&amp;P 500</span>
+      <span style="flex:1"></span>
+      <span style="display:flex;align-items:center;gap:3px"><span style="padding-right:5px">{{lo}}</span><template data-for="key" data-as="q"><span style="width:26px;height:14px;background:{{q.c}}"></span></template><span style="padding-left:5px">{{hi}}</span></span>
+      <div style="display:flex"><template data-for="spans" data-as="s"><button onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="min-height:36px;min-width:58px;border:0;background:{{s.bg}};color:{{s.fg}};font-weight:700">{{s.t}}</button></template></div>
+    </div>
+    <div class="map" style="position:relative;flex:1;min-height:560px">
+      <template data-for="sectors" data-as="s">
+        <div style="position:absolute;left:{{s.x}};top:{{s.y}};width:{{s.w}};height:{{s.h}};box-sizing:border-box;border:2px solid {{c.head}};background:{{s.bg}};color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.2"><b class="sec" style="font-size:{{s.f}}">{{s.n}}</b><span style="font-size:15px">{{s.p}}</span></div>
+      </template>
+    </div>
+  </div>
+
+  <div style="flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:24px 32px;font-size:15px">
+    <div>
+      <h2 style="margin:0 0 6px;font-size:19px;font-weight:700">Asia, trading now</h2>
+      <table class="mk"><tbody>
+        <template data-for="asia" data-as="r"><tr><th scope="row" style="width:48%;padding:4px 0;border-top:1px solid {{c.line}}">{{r.n}}</th><td style="width:30%;border-top:1px solid {{c.line}}">{{r.v}}</td><td style="width:22%;border-top:1px solid {{c.line}};color:{{r.c}}">{{r.p}}</td></tr></template>
+      </tbody></table>
+    </div>
+    <div>
+      <h2 style="margin:0 0 6px;font-size:19px;font-weight:700">Oil, currencies, crypto</h2>
+      <table class="mk"><tbody>
+        <template data-for="comm" data-as="r"><tr><th scope="row" style="width:48%;padding:4px 0;border-top:1px solid {{c.line}}">{{r.n}}</th><td style="width:30%;border-top:1px solid {{c.line}}">{{r.v}}</td><td style="width:22%;border-top:1px solid {{c.line}};color:{{r.c}}">{{r.p}}</td></tr></template>
+      </tbody></table>
+    </div>
+    <div>
+      <h2 style="margin:0 0 6px;font-size:19px;font-weight:700">US indexes and rates</h2>
+      <table class="mk"><tbody>
+        <template data-for="us" data-as="r"><tr><th scope="row" style="width:48%;padding:4px 0;border-top:1px solid {{c.line}}">{{r.n}}</th><td style="width:30%;border-top:1px solid {{c.line}}">{{r.v}}</td><td style="width:22%;border-top:1px solid {{c.line}};color:{{r.c}}">{{r.p}}</td></tr></template>
+      </tbody></table>
+    </div>
+    <div>
+      <h2 style="margin:0 0 6px;font-size:19px;font-weight:700">This week</h2>
+      <div style="display:grid;grid-template-columns:44px 1fr">
+        <b style="padding:4px 0;border-top:1px solid {{c.line}}">Mon</b><span style="padding:4px 0;border-top:1px solid {{c.line}}">Goods trade, 2 and 5-year auctions</span>
+        <b style="padding:4px 0;border-top:1px solid {{c.line}}">Tue</b><span style="padding:4px 0;border-top:1px solid {{c.line}}">Consumer confidence, home prices</span>
+        <b style="padding:4px 0;border-top:1px solid {{c.line}}">Wed</b><span style="padding:4px 0;border-top:1px solid {{c.line}}">Minutes of the Fed’s December meeting</span>
+        <b style="padding:4px 0;border-top:1px solid {{c.line}}">Thu</b><span style="padding:4px 0;border-top:1px solid {{c.line}}">Jobless claims, China factory survey</span>
+        <b style="padding:4px 0;border-top:1px solid {{c.line}}">Fri</b><span style="padding:4px 0;border-top:1px solid {{c.line}}">US markets closed, chip export law begins</span>
+      </div>
+    </div>
+  </div>
+  <p style="flex:1 1 100%;margin:0;font-size:13px;color:{{c.soft}}">US prices are the 24 December close. Asia, oil, currencies and bitcoin are from early Monday.</p>
+</section>
+</div>
+</template>
+<script>
+// Tiny renderer, only here so this reference runs from a double-click. Do not port it.
+class DCLogic { constructor() { this.props = {}; } setState(p) { Object.assign(this.state, p); draw(); } }
+
+const PAL = {
+  Black: { bg:'#000000', head:'#000000', panel:'#1C1C1C', ink:'#FFFFFF', soft:'#BEBEBE', line:'#333333', cap:'#1C1C1C', capInk:'#FFFFFF', btn:'#C8281E', btnInk:'#FFFFFF', up:'#74D6A0', down:'#FF978C', mid:[66,66,66] }
+};
+const KI='https://kyivindependent.com/',KT='https://www.khaleejtimes.com/world/mena/us-israel-iran-saudi-arabia-yemen-war-live-updates-december-27-2026',FT='https://focustaiwan.tw/',TT='https://www.taipeitimes.com/News/';
+const H = {
+ 'Washington': [
+  ['Trump will let the AI chip export bill become law unsigned','UPI','https://www.upi.com/Top_News/US/2026/12/27/artificial-intelligence-microchips-china/8291798417474/'],
+  ['Lawmakers warn Trump against military action in Cuba','NBC News','https://www.nbcnews.com/world/cuba/lawmakers-warn-trump-military-action-cuba-warship-planes-florida-rcna616569'],
+  ['At least 22 Air Force tankers have flown to Florida','AFP data, via Yahoo','https://www.yahoo.com/news/politics/article/lawmakers-from-both-parties-warn-trump-against-attacking-cuba-as-us-military-aircraft-mass-in-florida-183824576.html'],
+  ['Critics say Trump gave in to China on chips','Benzinga','https://www.benzinga.com/markets/tech/26/12/64443360/trump-lets-chip-export-bill-become-law-unsigned-lawmakers-analysts-react'],
+  ['Havana promises no surrender as US forces gather','ABC Australia','https://www.abc.net.au/news/2026-12-28/us-cuba-manoeuvres-prompt-politicians-speak-out-against-invasion/107540014']],
+ 'Middle East': [
+  ['Houthis hit a power substation in Jeddah','Arab News','https://www.arabnews.com/saudi-arabia/houthis-target-power-facility-in-jeddah-coalition-says-3017944'],
+  ['Hezbollah confirms its chief of staff was killed','ABC News','https://abcnews.com/International/live-updates/iran-live-updates-bulk-carrier-hit-projectile-strait/?id=139085063'],
+  ['Iran’s navy chief counts 112 ships damaged by mines','Dawn','https://www.dawn.com/live/iran-israel-war'],
+  ['Houthis report 18 dead in Taiz; government denies role','Khaleej Times',KT],
+  ['Two tankers caught fire near Hormuz, Iran says','Gulf News','https://gulfnews.com/world/mena/middle-east-war-10-key-updates-for-uae-residents-this-evening-december-27-1.500797551']],
+ 'Europe': [
+  ['Ukraine reported to hit a military post in Sochi','Kyiv Independent',KI+'ukrainian-forces-strike-russian-military-post-in-sochi-reports-say/'],
+  ['Missiles reported to hit a Smolensk aerospace plant','Kyiv Independent',KI+'ukrainian-missiles-reportedly-strike-russian-aerospace-plant-in-smolensk/'],
+  ['Serbian student movement claims the presidency','PBS NewsHour','https://www.pbs.org/newshour/world/serbia-votes-in-presidential-election-as-students-remove-parts-of-vucics-power-structure'],
+  ['Finland confirms it shot down a Russian cruise missile','Kyiv Independent',KI+'finland-confirms-russian-kh-101-cruise-missile-violated-national-airspace/'],
+  ['Slovak government plane lands in Moscow','Kyiv Independent',KI+'slovak-government-plane-lands-in-moscow-amid-reports-that-pm-fico-planning-another-putin-visit/']],
+ 'Asia': [
+  ['US calls China’s patrols east of Taiwan coercive','Focus Taiwan',FT+'politics/202612280006'],
+  ['Suspected Chinese sea drone found in Penghu','Taipei Times',TT+'taiwan/archives/2026/12/28/2003870207'],
+  ['Asian shares slip on US chip curbs','Associated Press','https://www.clickondetroit.com/business/2026/12/28/asian-shares-and-us-futures-slip-while-oil-prices-rise-as-a-tumultuous-year-winds-down/'],
+  ['Taiwan pulls 47 satellite antennas over China fears','Focus Taiwan',FT+'sci-tech/202612270006'],
+  ['Japanese minister admits failures in army scandal','Taipei Times',TT+'front/archives/2026/12/27/2003870154']],
+ 'AI': [
+  ['Nvidia heads for its first losing year since 2022','Motley Fool','https://www.fool.com/investing/2026/12/27/nvidia-stock-is-closing-out-a-losing-year-here-s-where-i-think-it-will-be-in-3-years/'],
+  ['OpenAI says an employee prompted its “rogue” agents','Business Standard','https://business-standard.com/amp/technology/artificial-intelligence/employee-action-prompted-experimental-ai-agents-to-pursue-own-goals-openai-126122500103_1.html'],
+  ['Google and Amazon chips forecast to outship GPUs in 2027','Digitimes','https://digitimes.com/news/a20261228PD203/google-2027-chips-amazon-hbm.html'],
+  ['Nvidia reported to give Amazon 364 days to pay','Matrix News','https://web.matrixnews.in/news/eqzoxdg5b6u42/nvidia-shifts-toward-delayed-payments-and-owning-ai-systems'],
+  ['SK Hynix puts $10bn into an outside AI fund','Boston Report','https://thebostonreport.com/2026/12/26/sk-hynix-10-billion-ai-semiconductor-fund-2027']],
+ 'Deals': [
+  ['Imperial Brands leans toward £30bn Altria and JT offer','Japan Times','https://www.japantimes.co.jp/business/2026/12/25/companies/imperial-brands-takeover-talks/'],
+  ['Capital One to buy Cars.com for $993m in cash','CNBC','https://www.cnbc.com/2026/12/21/capital-one-cars-dot-com-acquisition.html'],
+  ['Ares agrees to buy XPLR Infrastructure at $11 a unit','Financial Frontier','https://kellyabbott1.substack.com/p/financial-frontier-daily-2026-12-24'],
+  ['Cohere and Aleph Alpha complete their merger','i10X','https://i10x.ai/news/ai-funding-this-week-cohere-aleph-alpha-sk-hynix-sap-dec-27-2026'],
+  ['AstraZeneca to buy Rhythm for $10.1bn','StockTitan','https://www.stocktitan.net/articles/biggest-mergers-and-acquisitions-2026-largest-deals-status']]
+};
+const FLAT = Object.entries(H).flatMap(([d, l]) => l.map(a => ({ desk: d, h: a[0], m: a[1], u: a[2] })));
+const CH = [
+ ['aje','Al Jazeera English','Doha','Asia/Qatar','studio','@aljazeeraenglish','Middle East',0],
+ ['nbc','NBC News Now','New York','America/New_York','capitol','@NBCNews','Washington',1],
+ ['dw','DW News','Berlin','Europe/Berlin','kyiv','@dwnews','Europe',0],
+ ['bbc','BBC News','London','Europe/London','desk2','@BBCNews','Europe',2],
+ ['bbg','Bloomberg','New York','America/New_York','markets','@markets','Deals',0],
+ ['f24','France 24','Paris','Europe/Paris','street','@FRANCE24English','Middle East',1],
+ ['sky','Sky News','London','Europe/London','strait','@SkyNews','Middle East',4],
+ ['eur','Euronews','Lyon','Europe/Paris','hemicycle','@euronews','Europe',3],
+ ['twp','TaiwanPlus','Taipei','Asia/Taipei','taipei','@TaiwanPlusNews','Asia',0]
+].map(c => ({ id: c[0], name: c[1], city: c[2], zone: c[3], img: 'assets/' + c[4] + '.svg', url: 'https://www.youtube.com/' + c[5] + '/live', h: H[c[6]][c[7]][0], u: H[c[6]][c[7]][2] }));
+const W = [['NVIDIA','141.83',1.02,.72],['Tesla','393.52',-.5,-.13],['Palantir','208.16',.33,.16],['AMD','481.10',-6.52,-1.34],['Apple','345.67',3.24,.95],['Microsoft','466.63',6.42,1.4],['Meta','736.89',6.67,.91],['Alphabet','292.91',3.49,1.21],['Amazon','274.21',.97,.35],['Broadcom','398.38',-1.27,-.32],['Strategy','65.90',4.49,7.31],['Coinbase','101.72',3.49,3.55],['JPMorgan Chase','311.50',2.51,.81],['Eli Lilly','1,349.81',20.58,1.55],['Walmart','124.71',1.36,1.1],['ExxonMobil','160.16',.98,.62],['Netflix','65.59',.84,1.3],['Oracle','120.04',2.22,1.88],['Visa','447.41',6.65,1.51]];
+const US = [['S&P 500','7,430.93',.71],['Nasdaq','25,187.15',.63],['Dow','50,539.15',.86],['Russell 2000','2,701.40',.47],['10-year yield','5.03%',null]];
+const ASIA = [['Nikkei 225','60,031.43',-.4],['Kospi','5,160.35',-1.6],['Hang Seng','22,462.31',-1],['Shanghai','3,554.36',-.1],['S&P 500 futures','',-.3]];
+const COMM = [['Brent crude','$88.24',.1],['US crude','$80.97',.1],['Yen per dollar','162.24',.2],['Dollars per euro','1.0684',-.1],['Bitcoin','$48,397',-1.76]];
+// name, x, y, w, h, day, week, year, type size
+const SEC = [['Technology',0,0,35.7,100,.45,-.42,16.39,24],['Financials',35.7,0,22.9,54.2,1.04,2.17,2.43,20],['Health care',35.7,54.2,22.9,45.8,.96,1.93,17.24,20],['Consumer discretionary',58.6,0,21.4,46.3,.52,1.14,-.33,17],['Communication services',80,0,20,46.3,1.21,3.54,.26,17],['Industrials',58.6,46.3,24.1,32.4,.65,2.22,9.37,18],['Consumer staples',58.6,78.7,24.1,21.3,.72,-.15,14.59,17],['Energy',82.7,46.3,17.3,20.7,.88,3.38,38.85,18],['Utilities',82.7,67,9.1,20,.78,1.68,2.34,14],['Real estate',91.8,67,8.2,20,1.19,1.96,11.95,14],['Materials',82.7,87,17.3,13,.85,1.57,9.66,16]];
+const clock = (t, zone) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone }).toLowerCase();
+const pct = v => v === null ? 'flat' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2).replace(/0$/, '') + '%';
+const pct2 = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2) + '%';
+class Component extends DCLogic {
+  state = { order: CH.map(c => c.id), i: -1, span: 0, gone: [], sort: '', now: Date.now() };
+  componentDidMount() { this.clock = setInterval(() => { const n = Date.now(); if (Math.floor(n / 60000) !== Math.floor(this.state.now / 60000)) this.setState({ now: n }); }, 1000); }
+  componentWillUnmount() { this.stop(); clearInterval(this.clock); }
+  stop() { this.run = (this.run || 0) + 1; clearTimeout(this.t); try { window.speechSynthesis.cancel(); } catch (e) {} }
+  say(i) {
+    if (i >= FLAT.length) { this.stop(); this.setState({ i: -1 }); return; }
+    const run = this.run; this.setState({ i });
+    const next = () => { if (this.run === run) { clearTimeout(this.t); this.t = setTimeout(() => this.run === run && this.say(i + 1), 300); } };
+    let spoke = false;
+    const first = i === 0 || FLAT[i - 1].desk !== FLAT[i].desk;
+    try { const u = new SpeechSynthesisUtterance((first ? FLAT[i].desk + '. ' : '') + FLAT[i].h); u.lang = 'en-US'; u.onstart = () => { spoke = true; }; u.onend = next; this.u = u; window.speechSynthesis.speak(u); } catch (e) {}
+    this.t = setTimeout(() => { if (!spoke) next(); }, 4000);
+  }
+  renderVals() {
+    const { order, i, span, gone, sort } = this.state, c = PAL.Black, by = id => { const x = CH.find(y => y.id === id); return { ...x, time: clock(this.state.now, x.zone) }; };
+    const now = new Date(this.state.now), hr = now.getHours();
+    const col = v => v === null || v === 0 ? c.soft : v > 0 ? c.up : c.down;
+    const max = [2, 4, 20][span], G = [22, 116, 68], R = [176, 52, 44];
+    const heat = v => { const t = Math.min(1, Math.abs(v) / max), z = v < 0 ? R : G; return 'rgb(' + c.mid.map((m, k) => Math.round(m + (z[k] - m) * Math.sqrt(t))).join(',') + ')'; };
+    const mk = l => l.map(r => ({ n: r[0], v: r[1], p: pct(r[2]), c: col(r[2]) }));
+    let rows = W.filter(w => !gone.includes(w[0]));
+    if (sort === 'n') rows = rows.slice().sort((a, b) => a[0].localeCompare(b[0]));
+    if (sort === 'p') rows = rows.slice().sort((a, b) => b[3] - a[3]);
+    const tape = mk([...US.slice(0, 4), ...ASIA.slice(0, 4), ...COMM.slice(0, 2), COMM[4]]).concat(W.map(w => ({ n: w[0], v: w[1], p: pct2(w[3]), c: col(w[3]) })));
+    return {
+      c, main: by(order[0]),
+      greeting: 'Good ' + (hr >= 5 && hr < 12 ? 'morning' : hr >= 12 && hr < 17 ? 'afternoon' : hr >= 17 && hr < 21 ? 'evening' : 'night') + ', Avaneesh',
+      today: now.toLocaleDateString('en-US', { weekday: 'long' }) + ' ' + now.getDate() + ' ' + now.toLocaleDateString('en-US', { month: 'long' }) + ', ' + clock(this.state.now),
+      tape: tape.map(t => ({ ...t, dup: 'false' })).concat(tape.map(t => ({ ...t, dup: 'true' }))),
+      tiles: order.slice(1).map((id, k) => ({ ...by(id), aria: 'Bring ' + by(id).name + ' to the main screen', pick: () => { const o = order.slice(); o[k + 1] = order[0]; o[0] = id; this.setState({ order: o }); } })),
+      desks: Object.keys(H).map(name => ({ name, items: FLAT.map((s, k) => ({ ...s, bg: k === i ? c.btn : 'transparent', fg: k === i ? c.btnInk : c.ink, sc: k === i ? c.btnInk : c.soft })).filter(s => s.desk === name) })),
+      playLabel: i >= 0 ? 'Stop reading' : 'Read the headlines',
+      play: () => { const on = i >= 0; this.stop(); if (on) this.setState({ i: -1 }); else this.say(0); },
+      rows: rows.map(w => ({ n: w[0], l: w[1], d: (w[2] < 0 ? '−' : '+') + Math.abs(w[2]).toFixed(2), p: pct2(w[3]), c: col(w[3]), aria: 'Remove ' + w[0], drop: () => this.setState({ gone: [...gone, w[0]] }) })),
+      addable: gone.length ? gone.map(g => ({ v: g, t: g, off: false })) : [{ v: '-', t: 'The real app will search any ticker', off: true }],
+      add: e => { const v = e.target.value; if (v) this.setState({ gone: gone.filter(g => g !== v) }); },
+      sortN: () => this.setState({ sort: sort === 'n' ? '' : 'n' }), sortP: () => this.setState({ sort: sort === 'p' ? '' : 'p' }),
+      lo: '−' + max + '%', hi: '+' + max + '%', key: [-1, -.35, 0, .35, 1].map(k => ({ c: heat(k * max) })),
+      spans: ['Day', 'Week', 'Year'].map((t, k) => ({ t, on: k === span, bg: k === span ? c.btn : 'transparent', fg: k === span ? c.btnInk : c.ink, pick: () => this.setState({ span: k }) })),
+      sectors: SEC.map(s => ({ n: s[0], x: s[1] + '%', y: s[2] + '%', w: s[3] + '%', h: s[4] + '%', f: s[8] + 'px', p: pct2(s[5 + span]), bg: heat(s[5 + span]) })),
+      asia: mk(ASIA), comm: mk(COMM), us: mk(US)
+    };
+  }
+}
+
+const get = (path, sc) => path.trim().split('.').reduce((o, k) => o == null ? o : o[k], sc);
+function fill(node, sc) {
+  if (node.nodeType === 3) { const t = document.createTextNode(node.data.replace(/\{\{(.*?)\}\}/g, (_, p) => get(p, sc) ?? '')); return [t]; }
+  if (node.nodeType !== 1) return [];
+  if (node.dataset.for) return get(node.dataset.for, sc).flatMap(x => kids(node.content, { ...sc, [node.dataset.as]: x }));
+  const el = document.createElementNS(node.namespaceURI, node.localName);
+  for (const a of node.attributes) {
+    const whole = a.value.match(/^\{\{(.*?)\}\}$/), v = whole ? get(whole[1], sc) : a.value.replace(/\{\{(.*?)\}\}/g, (_, p) => get(p, sc) ?? '');
+    if (a.name.startsWith('on')) el.addEventListener(a.name.slice(2), v);
+    else if (v !== false && v != null) el.setAttribute(a.name, v);
+  }
+  el.append(...kids(node, sc)); return [el];
+}
+const kids = (n, sc) => [...n.childNodes].flatMap(c => fill(c, sc));
+const page = new Component(), root = document.getElementById('app'), tpl = document.getElementById('page').content;
+function draw() {
+  root.replaceChildren(...kids(tpl, page.renderVals()));
+  document.querySelector('.track').style.animationDelay = '-' + (performance.now() / 1000 % 110) + 's';
+}
+draw(); page.componentDidMount();
+</script>
+</body>
+</html>
