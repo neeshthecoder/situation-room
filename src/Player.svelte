@@ -20,6 +20,9 @@
   let shown = $state(false); // the picture is moving, so the still can go
   let tap = $state(false); // the browser refused to start it, so let a tap do it
 
+  // YouTube turns captions on by itself when the sound is off
+  const noCaptions = () => { try { player.unloadModule('captions'); player.setOption('captions', 'track', {}); } catch {} };
+
   const hide = () => { shown = false; tap = false; };
 
   onMount(() => {
@@ -34,10 +37,12 @@
         playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, rel: 0 },
         events: {
           onReady: () => { up = true; },
+          // Fires when the captions load, for each new stream
+          onApiChange: noCaptions,
           onStateChange: ({ data }) => {
             // Show the video the moment it plays. YouTube's title and pause button fade about 4 s later;
             // no player setting prevents them, and hiding them means holding the video back.
-            if (data === 1) { shown = true; tap = false; }
+            if (data === 1) { shown = true; tap = false; noCaptions(); }
             // Nothing on the page pauses it, so a pause came from the browser
             if (data === 2 && !tap) player.playVideo();
             if (data === 0) { hide(); onend(); }

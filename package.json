@@ -10,6 +10,7 @@
     "channels": "node scripts/channels.mjs",
     "stress": "node scripts/stress.mjs",
     "video": "node scripts/video.mjs",
+    "captions": "node scripts/captions.mjs",
     "feeds": "node scripts/feeds.mjs",
     "test": "node scripts/news.test.mjs && node scripts/markets.test.mjs && node scripts/stocks.test.mjs && node scripts/places.test.mjs",
     "check": "node scripts/behaviour.mjs",
